@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getServiceCategories, SERVICE_CATEGORIES, type ServiceCategory } from "./serviceCategories";
 import {
   IMPORTANCE_NAME,
   STATUS_LABEL,
@@ -13,6 +14,8 @@ export interface QuestFilter {
   status?: QuestStatus;
   // サービス名(どれか 1 つに合えばよい。大文字小文字は区別しない)
   services?: string[];
+  category?: ServiceCategory;
+  favoriteOnly?: boolean;
   importance?: Importance[];
   // 想定学習時間(分)の上限
   maxMinutes?: number;
@@ -37,10 +40,15 @@ export const filterPatchSchema = z.object({
     .optional()
     .describe("クエストの状態(未着手、閲覧済み、クリア済み)。null で解除"),
   services: z
-    .array(z.string())
+    .array(z.string().trim().min(1).max(100))
+    .max(12)
     .nullable()
     .optional()
     .describe("AWS サービス名(例: AgentCore、Lambda)。null で解除"),
+  category: z.enum(SERVICE_CATEGORIES.map(({ id }) => id)).nullable().optional()
+    .describe("AWS サービスのカテゴリID。null で解除"),
+  favoriteOnly: z.boolean().optional()
+    .describe("true ならお気に入りのみ。false で解除"),
   importance: z
     .array(z.enum(["high", "medium", "low"]))
     .nullable()
@@ -49,12 +57,15 @@ export const filterPatchSchema = z.object({
   maxMinutes: z
     .number()
     .int()
+    .min(1)
     .nullable()
     .optional()
     .describe("想定学習時間の上限(分)。null で解除"),
   sinceDays: z
     .number()
     .int()
+    .min(1)
+    .max(36500)
     .nullable()
     .optional()
     .describe("直近の日数(公開日時)。null で解除"),
@@ -75,6 +86,11 @@ export function mergeFilter(
   if (patch.services === null) delete next.services;
   else if (patch.services !== undefined) next.services = patch.services;
 
+  if (patch.category === null) delete next.category;
+  else if (patch.category !== undefined) next.category = patch.category;
+  if (patch.favoriteOnly === true) next.favoriteOnly = true;
+  else if (patch.favoriteOnly === false) delete next.favoriteOnly;
+
   if (patch.importance === null) delete next.importance;
   else if (patch.importance !== undefined) next.importance = patch.importance;
 
@@ -93,30 +109,31 @@ export function applyFilter(
   filter: QuestFilter,
   now = Date.now(),
 ): Quest[] {
-  return quests.filter((quest) => {
-    if (filter.status && quest.status !== filter.status) return false;
-    if (filter.services?.length) {
-      const wantedNames = filter.services.map((name) => name.toLowerCase());
-      const matches = quest.services.some((service) =>
-        wantedNames.some((wanted) => service.toLowerCase().includes(wanted)),
-      );
-      if (!matches) return false;
-    }
-    if (
-      filter.importance?.length &&
-      !filter.importance.includes(quest.importance)
-    )
-      return false;
-    if (filter.maxMinutes !== undefined && quest.minutes > filter.maxMinutes)
-      return false;
-    if (
-      filter.sinceDays !== undefined &&
-      Date.parse(quest.publishedAt) < now - filter.sinceDays * DAY_MS
-    ) {
-      return false;
-    }
-    return true;
-  });
+  return quests.filter((quest) => matchesQuestFilter(quest, filter, now));
+}
+
+export function matchesQuestFilter(quest: Quest, filter: QuestFilter, now = Date.now()): boolean {
+  if (filter.status && quest.status !== filter.status) return false;
+  if (filter.favoriteOnly && !quest.favorite) return false;
+  if (filter.category && !getServiceCategories(quest.services).includes(filter.category))
+    return false;
+  if (filter.services?.length) {
+    const wantedNames = filter.services.map((name) => name.toLowerCase());
+    const matches = quest.services.some((service) =>
+      wantedNames.some((wanted) => service.toLowerCase().includes(wanted)),
+    );
+    if (!matches) return false;
+  }
+  if (filter.importance?.length && !filter.importance.includes(quest.importance))
+    return false;
+  if (filter.maxMinutes !== undefined && quest.minutes > filter.maxMinutes)
+    return false;
+  if (filter.sinceDays !== undefined &&
+    Date.parse(quest.publishedAt) < now - filter.sinceDays * DAY_MS
+  ) {
+    return false;
+  }
+  return true;
 }
 
 // 適用中の条件を、画面とチャットに出す文にする(条件がなければ、空の配列)
@@ -126,6 +143,9 @@ export function describeFilter(filter: QuestFilter): string[] {
     labels.push(`期間: 直近 ${filter.sinceDays} 日`);
   if (filter.services?.length)
     labels.push(`サービス: ${filter.services.join("、")}`);
+  const category = SERVICE_CATEGORIES.find(({ id }) => id === filter.category);
+  if (category) labels.push(`カテゴリ: ${category.label}`);
+  if (filter.favoriteOnly) labels.push("お気に入りのみ");
   if (filter.importance?.length) {
     const names = filter.importance.map(
       (importance) => IMPORTANCE_NAME[importance],
@@ -142,8 +162,8 @@ export function describeFilter(filter: QuestFilter): string[] {
 export const filterChangeSchema = z.object({
   before: z.array(z.string()),
   after: z.array(z.string()),
-  // 変更後に、ボードに表示されるクエストの数と、全体の数
+  // 全件数は集計せず、取得できたページの結果だけ返す。
   count: z.number(),
-  total: z.number(),
+  hasNext: z.boolean().optional(),
 });
 export type FilterChange = z.infer<typeof filterChangeSchema>;

@@ -3,26 +3,31 @@ import os
 import re
 import urllib.request
 import xml.etree.ElementTree as ET
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
-from typing import Literal
+from typing import Literal, TypedDict
 
 import boto3
-from boto3.dynamodb.conditions import Key
 from botocore.exceptions import ClientError
 from pydantic import BaseModel, Field
-from strands import tool
 
 from batch.log import log_event
 
 # AWS の最新情報(What's New)の RSS
 FEED_URL = "https://aws.amazon.com/about-aws/whats-new/recent/feed/"
-# 本文は、長いので、切り詰める(エージェントに渡す量を抑える)
-TEXT_LIMIT = 700
 NEWS_FEED = "aws-whats-new"
-# fetch_news の期間と、list_saved_quests の件数の上限(モデルが大きな値を渡しても、抑える)
+DEFAULT_LOOKBACK_DAYS = 3
 MAX_DAYS = 30
-MAX_LIST_LIMIT = 200
+
+
+class NewsArticle(TypedDict):
+    id: str
+    title: str
+    published_at: str
+    services: list[str]
+    link: str
+    text: str
 
 
 def _plain_text(markup: str) -> str:
@@ -44,16 +49,15 @@ def _services_of(categories: list[str]) -> list[str]:
     return services
 
 
-@tool
-def fetch_news(days: int = 1, keyword: str = "") -> list[dict]:
+def fetch_news(days: int = DEFAULT_LOOKBACK_DAYS) -> list[NewsArticle]:
     """AWS の最新情報(What's New の RSS)を取得する。
 
     Args:
         days: 何日前までのニュースを対象にするか(1〜30。RSS には、直近 1 週間ほどしかない)
-        keyword: 指定すると、タイトル、本文、サービス名に、この文字列(英語。大文字小文字は区別しない)を含むものだけを返す
 
     Returns:
-        ニュースの一覧。id は、save_quests の id に、そのまま使う
+        ニュースの一覧。text は HTML タグを除いた RSS の description 全文。
+        id は、save_quests の id に、そのまま使う。
     """
     days = min(max(days, 1), MAX_DAYS)
     request = urllib.request.Request(FEED_URL, headers={"User-Agent": "quest-agent/0.1"})
@@ -61,30 +65,35 @@ def fetch_news(days: int = 1, keyword: str = "") -> list[dict]:
         root = ET.fromstring(response.read())
 
     since = datetime.now(timezone.utc) - timedelta(days=days)
-    wanted = keyword.lower()
-    news: list[dict] = []
+    news: list[NewsArticle] = []
     for item in root.iter("item"):
+        news_id = item.findtext("guid", default="").strip()[:12]
         try:
             published = parsedate_to_datetime(item.findtext("pubDate", default=""))
         except (TypeError, ValueError):
             # 公開日時のない・壊れた項目は、期間で絞れないので飛ばす(1 件のために、取得全体を失敗させない)
+            log_event("WARNING", "RSS記事の公開日時を読み取れません", newsId=news_id)
             continue
+        # RSSの -0000 など、オフセットを持たない日時はUTCとして扱う。
+        if published.tzinfo is None:
+            published = published.replace(tzinfo=timezone.utc)
         if published < since:
+            continue
+        if not news_id:
+            log_event("WARNING", "識別子のないRSS記事をスキップしました")
             continue
         categories = [category.text or "" for category in item.findall("category")]
         title = _plain_text(item.findtext("title", default=""))
         text = _plain_text(item.findtext("description", default=""))
         services = _services_of(categories)
-        if wanted and wanted not in " ".join([title, text, *services]).lower():
-            continue
         news.append(
             {
-                "id": (item.findtext("guid", default="") or "")[:12],
+                "id": news_id,
                 "title": title,
                 "published_at": published.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
                 "services": services,
                 "link": item.findtext("link", default=""),
-                "text": text[:TEXT_LIMIT],
+                "text": text,
             }
         )
     news.sort(key=lambda entry: entry["published_at"], reverse=True)
@@ -149,66 +158,48 @@ def _news_item(raw) -> dict:
     }
 
 
-def _save_failed(message: str, quest_id: str, error: Exception, saved: list[str]) -> dict:
-    """詳細(例外の本文)はログだけに残し、モデルには、種類だけを返す"""
-    log_event("ERROR", message, questId=quest_id, errorType=type(error).__name__, err=str(error))
-    return {"error": f"{message}({quest_id}): {type(error).__name__}", "saved": saved}
+def find_saved_ids(news_ids: list[str]) -> set[str]:
+    """今回取得したIDだけを、ベーステーブルから強い整合性で確認する。"""
+    if not news_ids:
+        return set()
+
+    table = _news_table()
+    saved_ids = set()
+    for news_id in news_ids:
+        found = table.get_item(
+            Key={"newsId": news_id}, ConsistentRead=True, ProjectionExpression="newsId"
+        )
+        if "Item" in found:
+            saved_ids.add(news_id)
+    return saved_ids
 
 
-@tool
-def save_quests(quests: list[QuestInput]) -> dict:
-    """クエストの共通情報を News(ニュースマスター)に保存する。すでにあるニュースは上書きしない。
+@dataclass
+class SaveResult:
+    saved: list[str] = field(default_factory=list)
+    skipped_existing: list[str] = field(default_factory=list)
+    failed: list[str] = field(default_factory=list)
 
-    定期実行なので、ユーザーごとの状態は作らない(ユーザーが詳細を開いたときに、Web アプリが作る)。
 
-    Args:
-        quests: 保存するクエスト
-    """
-    log_event("INFO", "save_quests", count=len(quests))
+def _record_save_error(result: SaveResult, news_id: str, error: Exception) -> None:
+    log_event("ERROR", "ニュースを保存できませんでした", newsId=news_id, errorType=type(error).__name__, err=str(error))
+    result.failed.append(news_id)
 
-    news_table = _news_table()
-    saved: list[str] = []
-    skipped: list[str] = []
-    for raw in quests:
-        # ツールの引数は、辞書で渡されることがある
-        quest = raw if isinstance(raw, QuestInput) else QuestInput.model_validate(raw)
-        item = _news_item(quest)
+
+def save_quests(quests: list[QuestInput]) -> SaveResult:
+    """保存結果を記事単位で記録する。既存ニュースとユーザー状態は変更しない。"""
+    table = _news_table()
+    result = SaveResult()
+    for quest in quests:
         try:
-            # 同じクエストは、上書きしない(重要度などが、毎回変わらないようにする)
-            news_table.put_item(Item=item, ConditionExpression="attribute_not_exists(newsId)")
-            saved.append(quest.id)
+            # 事前確認後に別の処理が同じ記事を保存した場合も、上書きしない。
+            table.put_item(Item=_news_item(quest), ConditionExpression="attribute_not_exists(newsId)")
+            result.saved.append(quest.id)
         except ClientError as error:
             if error.response["Error"]["Code"] == "ConditionalCheckFailedException":
-                skipped.append(quest.id)
+                result.skipped_existing.append(quest.id)
             else:
-                return _save_failed("保存に失敗しました", quest.id, error, saved)
-        except Exception as error:  # 想定外の形のデータなど
-            return _save_failed("保存に失敗しました", quest.id, error, saved)
-    return {"saved": saved, "skipped_existing": skipped}
-
-
-@tool
-def list_saved_quests(limit: int = 50) -> list[dict]:
-    """ニュースマスターに保存済みのクエスト(新しい順)の、id、タイトル、公開日時を返す。
-
-    新しいクエストを作る前に、ユーザーをまたいで同じニュースを重複生成しないよう確認する。
-
-    Args:
-        limit: 返す件数の上限(1〜200)
-    """
-    limit = min(max(limit, 1), MAX_LIST_LIMIT)
-    result = _news_table().query(
-        IndexName="ByFeedPublishedAt",
-        KeyConditionExpression=Key("feed").eq(NEWS_FEED),
-        ScanIndexForward=False,
-        Limit=limit,
-        ProjectionExpression="newsId, title, publishedAt",
-    )
-    return [
-        {
-            "id": item["newsId"],
-            "title": item["title"],
-            "published_at": item["publishedAt"],
-        }
-        for item in result.get("Items", [])
-    ]
+                _record_save_error(result, quest.id, error)
+        except Exception as error:
+            _record_save_error(result, quest.id, error)
+    return result

@@ -14,19 +14,24 @@ import {
   reportCatalogDefinitions,
   reportBarChartValuesSchema,
 } from "../../lib/generative-ui/reportCatalog";
-
+import { Alert } from "../ui/alert";
+import { Empty, EmptyDescription } from "../ui/empty";
 
 export function ReportBarChart({ props }: { props: unknown }) {
   const result = reportBarChartValuesSchema.safeParse(props);
   if (!result.success) {
-    return <p role="status">棒グラフのデータが揃っていません。</p>;
+    return <Alert variant="inline" role="status">棒グラフのデータが揃っていません。</Alert>;
   }
 
   const { items, maxValue, unit = "", accessibleLabel } = result.data;
   if (!items.length) {
-    return <p role="status">棒グラフに表示するデータがありません。</p>;
+    return (
+      <Empty role="status">
+        <EmptyDescription>棒グラフに表示するデータがありません。</EmptyDescription>
+      </Empty>
+    );
   }
-  
+
   const max = items.reduce(
     (highest, item) => Math.max(highest, item.value),
     maxValue ?? 1,
@@ -34,7 +39,7 @@ export function ReportBarChart({ props }: { props: unknown }) {
 
   return (
     <div
-      className="my-[10px] min-w-0 text-[var(--ink)]"
+      className="my-[10px] min-w-0 text-quest-ink"
       role="group"
       aria-label={accessibleLabel ?? "棒グラフ"}
     >

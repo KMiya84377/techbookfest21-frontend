@@ -1,0 +1,6 @@
+{
+  "fixtures": [
+    { "match": { "userMessage": "こんにちは" }, "response": { "content": "こんにちは。モックのモデルの回答です。" } },
+    { "match": { "userMessage": "前に何と言いましたか" }, "response": { "content": "「こんにちは」と言いました。(モックの回答です)" } }
+  ]
+}

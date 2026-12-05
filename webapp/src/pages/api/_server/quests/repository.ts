@@ -1,6 +1,7 @@
 import { NEWS_FEED } from "../../../../../cdk-blocks/constants";
 import { news, userQuests } from "../../../../../cdk-blocks/storage";
 import type { Quest } from "../../../../lib/quests/model";
+import type { QuestFilter } from "../../../../lib/quests/filter";
 import { toQuest, type NewsItem } from "./newsItem";
 import { MAX_QUIZ_ANSWERS, type UserQuestItem } from "./userQuestItem";
 import type { LearningEntry } from "../../../../lib/learning/model";
@@ -10,6 +11,8 @@ import {
 } from "../blocks/userQuestRecords";
 import { QuestNotFoundError } from "./errors";
 import type { QuestStore } from "./store";
+import { favoriteKey, readFavoritePositions, saveFavorite } from "./favorites";
+import { readQuestPage } from "./page";
 
 // クリア時に保存した学習内容(learning)を、学習した順に返す
 async function listLearningHistory(
@@ -41,6 +44,82 @@ export async function listQuests(userId: string): Promise<Quest[]> {
   return items.map((item, i) =>
     toQuest(item, states[i] as unknown as UserQuestItem | undefined),
   );
+}
+
+// 同じ読み取りで、学習状態とお気に入りの有無を取得する。
+async function withUserState(userId: string, items: NewsItem[], knownFavorites = false): Promise<Quest[]> {
+  if (items.length === 0) return [];
+  const records = await userQuests.getBatch([
+    ...items.map((item) => ({ userId, newsId: item.newsId })),
+    ...(knownFavorites ? [] : items.map((item) => favoriteKey(userId, item))),
+  ]);
+  return items.map((item, i) => toQuest(
+    item,
+    records[i] as unknown as UserQuestItem | undefined,
+    knownFavorites || records[items.length + i] != null,
+  ));
+}
+
+// Blocksのカーソルは、イテレーターが最後に返した項目を指す。
+async function collectPositions<T>(
+  query: AsyncIterable<{ value: T }> & { readonly cursor?: string },
+) {
+  const entries: { value: T; cursor: string }[] = [];
+  for await (const { value } of query) {
+    if (!query.cursor) throw new Error("一覧の取得位置がありません");
+    entries.push({ value, cursor: query.cursor });
+  }
+  return { entries, end: query.cursor === undefined };
+}
+
+async function readNewsCandidates(userId: string, cursor: string | undefined, limit: number) {
+  const { entries, end } = await collectPositions(news.query({
+    index: "ByFeedPublishedAt",
+    where: { feed: { equals: NEWS_FEED } },
+    order: "desc",
+    cursor,
+    limit,
+  }));
+  const quests = await withUserState(userId, entries.map(({ value }) => value as NewsItem));
+  return { candidates: entries.map((entry, i) => ({ cursor: entry.cursor, quest: quests[i] })), end };
+}
+
+async function readFavoriteCandidates(userId: string, cursor: string | undefined, limit: number) {
+  const { positions, end } = await readFavoritePositions(userId, cursor, limit);
+  const ids = [...new Set(positions.map(({ questId }) => questId).filter(
+    (id): id is string => Boolean(id),
+  ))];
+  const items = ids.length ? await news.getBatch(ids.map((newsId) => ({ newsId }))) : [];
+  const quests = await withUserState(userId, items.filter((item) => item !== null) as NewsItem[], true);
+  const questsById = new Map(quests.map((quest) => [quest.id, quest]));
+  return {
+    candidates: positions.map(({ questId, cursor }) => ({
+      cursor,
+      quest: questsById.get(questId ?? ""),
+    })),
+    end,
+  };
+}
+
+function listQuestPage(userId: string, filter: QuestFilter, cursor: string | undefined, now: number) {
+  const read = filter.favoriteOnly ? readFavoriteCandidates : readNewsCandidates;
+  return readQuestPage((position, limit) => read(userId, position, limit), filter, cursor, now);
+}
+
+async function getQuest(userId: string, questId: string): Promise<Quest | null> {
+  const item = await news.get({ newsId: questId });
+  if (!item) return null;
+  const [state, favorite] = await Promise.all([
+    userQuests.get({ userId, newsId: questId }),
+    userQuests.get(favoriteKey(userId, item as NewsItem)),
+  ]);
+  return toQuest(item as NewsItem, state as UserQuestItem | undefined, Boolean(favorite));
+}
+
+async function setFavorite(userId: string, questId: string, favorite: boolean): Promise<void> {
+  const item = await news.get({ newsId: questId });
+  if (!item) throw new QuestNotFoundError();
+  await saveFavorite(userId, item as NewsItem, favorite);
 }
 
 export async function updateQuestState(
@@ -105,6 +184,9 @@ export async function recordQuizAnswer(
 // Blocks(KVStore)の保存先。mock モードとの切り替えは store.ts
 export const blocksQuestStore: QuestStore = {
   list: listQuests,
+  page: listQuestPage,
+  get: getQuest,
+  setFavorite,
   saveState: updateQuestState,
   learningHistory: listLearningHistory,
   recordQuizAnswer,

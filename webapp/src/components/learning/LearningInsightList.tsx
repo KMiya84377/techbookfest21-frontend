@@ -1,5 +1,7 @@
 import type { LearningInsight } from "../../lib/learning/model";
 import { Button } from "../ui/button";
+import { Alert } from "../ui/alert";
+import { Empty, EmptyDescription } from "../ui/empty";
 import NotificationButton from "./NotificationButton";
 
 interface Props {
@@ -26,10 +28,7 @@ export default function LearningInsightList({
         </p>
       )}
       {error && (
-        <div
-          role="alert"
-          className="mb-3 rounded border border-quest-error-box-line p-2 text-sm"
-        >
+        <Alert variant="errorBox" className="mb-3">
           <p>{error}</p>
           <Button
             variant="questOutline"
@@ -39,14 +38,16 @@ export default function LearningInsightList({
           >
             再試行
           </Button>
-        </div>
+        </Alert>
       )}
       {!insights.length && !busy && (
-        <p className="text-sm leading-relaxed">
-          通知はまだありません。学習が進むと、学んだニュース同士のつながりをお知らせします。
-        </p>
+        <Empty>
+          <EmptyDescription>
+            通知はまだありません。学習が進むと、学んだニュース同士のつながりをお知らせします。
+          </EmptyDescription>
+        </Empty>
       )}
-      <ul className="space-y-2">
+      <ul role="list" className="flex flex-col gap-2">
         {insights.map((insight) => (
           <li key={insight.id}>
             <NotificationButton

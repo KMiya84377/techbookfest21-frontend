@@ -1,5 +1,5 @@
 import { clsx } from "cn";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CopilotKitProvider } from "@copilotkit/react-core/v2";
 import "@copilotkit/react-core/v2/styles.css";
 import "../styles/tailwind.css";
@@ -59,14 +59,21 @@ function QuestWorkspace({ getToken }: { getToken?: () => string }) {
   const apiFetch = useApiFetch(getToken);
   const {
     displayedQuests,
-    displayedQuestsRef,
+    knownQuestsRef,
+    pageLoading,
+    pageNumber,
+    hasNextPage,
+    searchQuests,
+    movePage,
+    openQuest,
+    closeQuest,
+    setFavorite,
     loadFailed,
     loadQuests,
     reloadQuests,
     stateError,
     setStateError,
     findDisplayedQuest,
-    markViewed,
     markCleared,
     recordQuizAnswer,
     learningEvent,
@@ -87,32 +94,41 @@ function QuestWorkspace({ getToken }: { getToken?: () => string }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
   // チャットの会話(スレッド)。新しい会話を始めるときに作り直す
-  const [threadId, setThreadId] = useState(() => crypto.randomUUID());
+  const [threadId, setThreadId] = useState<string>(() => crypto.randomUUID());
   const startNewThread = useCallback(
     () => setThreadId(crypto.randomUUID()),
     [],
   );
   const chatRef = useRef<HTMLElement>(null);
-  const { filter, updateFilter } = useQuestFilter(displayedQuestsRef);
+  const mobileChatTrigger = useRef<HTMLButtonElement>(null);
+  const chatWasOpen = useRef(false);
+  const boardTop = useRef<HTMLDivElement>(null);
+  const { filter, updateFilter } = useQuestFilter(searchQuests);
   const { detailExtras, updateDetail } = useDetailExtras(
-    displayedQuestsRef,
+    knownQuestsRef,
     openId,
   );
   const opened = openId ? findDisplayedQuest(openId) : undefined;
 
-  const open = (id: string) => {
-    setOpenId(id);
-    markViewed(id);
-  };
   const openNews = async (id: string) => {
-    const quests = await reloadQuests();
-    if (!quests.some((quest) => quest.id === id))
-      throw new Error("通知のニュースが見つかりません");
-    open(id);
+    if (await openQuest(id)) setOpenId(id);
   };
-  const close = useCallback(() => setOpenId(null), []);
+  const open = (id: string) => {
+    void openNews(id).catch(() => setStateError("クエスト詳細を取得できませんでした"));
+  };
+  const close = () => {
+    closeQuest();
+    setOpenId(null);
+  };
 
   const closeMobileChat = useCallback(() => setMobileChatOpen(false), []);
+
+  useEffect(() => {
+    if (chatWasOpen.current && !mobileChatOpen) {
+      mobileChatTrigger.current?.focus({ preventScroll: true });
+    }
+    chatWasOpen.current = mobileChatOpen;
+  }, [mobileChatOpen]);
 
   // チャット内の部品が、クエストボードの状態を読み、操作するための窓口
   const actions: QuestActions = {
@@ -127,6 +143,7 @@ function QuestWorkspace({ getToken }: { getToken?: () => string }) {
   useCopilotKitIntegration({
     quests: displayedQuests ?? null,
     openedId: openId,
+    openedQuest: opened,
     filter,
     updateFilter,
     reloadQuests,
@@ -145,7 +162,14 @@ function QuestWorkspace({ getToken }: { getToken?: () => string }) {
       <QuestBoard
         quests={displayedQuests}
         filter={filter}
-        onFilterChange={updateFilter}
+        onFilterChange={(patch) => { void updateFilter(patch).catch(() => {}); }}
+        pageNumber={pageNumber}
+        pageLoading={pageLoading}
+        hasNextPage={hasNextPage}
+        onMovePage={(direction) => {
+          movePage(direction);
+          boardTop.current?.scrollIntoView({ block: "start" });
+        }}
         onOpen={open}
       />
     );
@@ -154,10 +178,10 @@ function QuestWorkspace({ getToken }: { getToken?: () => string }) {
   return (
     <QuestActionsContext.Provider value={actions}>
       <QuestLayout>
-        <main className={clsx(
+        <main inert={mobileChatOpen} className={clsx(
           "board-area relative isolate min-w-0 overflow-hidden border-[11px]",
-          "max-[520px]:border-[7px]",
-          "max-[900px]:min-h-[660px]",
+          "max-quest-compact:border-[7px]",
+          "max-quest-stacked:min-h-[660px]",
         )}>
           <UserSettingsButton onOpenSettings={() => setSettingsOpen(true)} />
           <LearningNotifications
@@ -173,9 +197,11 @@ function QuestWorkspace({ getToken }: { getToken?: () => string }) {
             onReadNews={newsNotifications.markRead}
             onOpenNews={openNews}
           />
-          {!mobileChatOpen && (
-            <MobileChatButton onOpen={() => setMobileChatOpen(true)} />
-          )}
+          <MobileChatButton
+            open={mobileChatOpen}
+            onOpen={() => setMobileChatOpen(true)}
+            ref={mobileChatTrigger}
+          />
           {stateError && (
             <StateErrorBanner
               message={stateError}
@@ -189,17 +215,21 @@ function QuestWorkspace({ getToken }: { getToken?: () => string }) {
               "h-full min-w-0 overflow-auto px-[clamp(20px,3.1vw,54px)] pb-[38px]",
               "[scrollbar-color:var(--quest-scrollbar-thumb)_var(--quest-scrollbar-track)]",
               "[scrollbar-width:thin]",
-              "max-[900px]:h-auto max-[900px]:overflow-visible",
-              "max-[520px]:px-[19px]",
+              "max-quest-stacked:h-auto max-quest-stacked:overflow-visible",
+              "max-quest-stacked:pb-20",
+              "max-quest-compact:px-[19px]",
             )}
           >
+            <div ref={boardTop} />
             {renderBoard()}
           </div>
           {opened && (
             <QuestDetail
+              key={opened.id}
               quest={opened}
               extras={detailExtras[opened.id]}
               onClose={close}
+              onFavorite={(favorite) => setFavorite(opened.id, favorite)}
             />
           )}
         </main>
@@ -208,6 +238,8 @@ function QuestWorkspace({ getToken }: { getToken?: () => string }) {
           onClose={closeMobileChat}
           threadId={threadId}
           onNewThread={startNewThread}
+          onResumeThread={setThreadId}
+          apiFetch={apiFetch}
           ref={chatRef}
         />
       </QuestLayout>

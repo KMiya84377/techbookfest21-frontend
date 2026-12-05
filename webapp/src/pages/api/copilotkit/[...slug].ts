@@ -11,12 +11,14 @@ import {
   reportCatalogSchema,
 } from "../../../lib/generative-ui/reportCatalog";
 import { userContext } from "../_server/agent/userContext";
+import { ChatHistoryRunner } from "../_server/agent/chatHistoryRunner";
 
 async function buildHandler() {
   const agent = await createConfiguredAgent();
 
   const runtime = new CopilotRuntime({
     agents: { default: agent },
+    runner: new ChatHistoryRunner(),
     a2ui: {
       schema: reportCatalogSchema,
       defaultCatalogId: REPORT_CATALOG_ID,

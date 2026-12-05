@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Settings2Icon } from "lucide-react";
 import { clsx } from "cn";
 import { Button } from "../ui/button";
+import { Alert } from "../ui/alert";
+import { FieldGroup } from "../ui/field";
 import {
   ANSWER_DETAIL_OPTIONS,
   DIFFICULTY_OPTIONS,
@@ -93,7 +95,7 @@ export default function UserSettingsDialog({
         "shadow-[0_18px_55px_var(--quest-dialog-shadow)]",
       )}>
         <form onSubmit={(event) => void saveSettings(event)}>
-          <div className="border-b border-quest-card-line bg-quest-card-header px-6 py-5 pr-12 max-[520px]:px-4">
+          <div className="border-b border-quest-card-line bg-quest-card-header px-6 py-5 pr-12 max-quest-compact:px-4">
             <div className="flex items-center gap-2 text-quest-brown">
               <Settings2Icon className="size-4" aria-hidden="true" />
               <span className="text-[11px] tracking-[0.13em]">
@@ -108,20 +110,17 @@ export default function UserSettingsDialog({
             </DialogDescription>
           </div>
 
-          <div className="space-y-6 px-6 py-5 max-[520px]:px-4">
+          <FieldGroup className="px-6 py-5 max-quest-compact:px-4">
             {loading && (
               <p className="text-sm text-quest-card-muted" role="status">
                 保存済みの設定を読み込んでいます…
               </p>
             )}
             {loadError && (
-              <p
-                className="border border-quest-card-line bg-quest-settings-notice-bg px-3 py-2 text-sm text-quest-brown"
-                role="alert"
-              >
+              <Alert variant="settingsNotice">
                 {loadError}{" "}
                 初期設定を表示しています。保存すると設定を登録できます。
-              </p>
+              </Alert>
             )}
 
             <LearningTopicsFieldset
@@ -153,23 +152,18 @@ export default function UserSettingsDialog({
               }
             />
 
-            {(saveError || saveSucceeded) && (
-              <p
-                className={clsx(
-                  "text-sm",
-                  saveError ? "text-destructive" : "text-quest-success",
-                )}
-                role={saveError ? "alert" : "status"}
-              >
-                {saveError ?? "設定を保存しました。"}
+            {saveError && <Alert variant="errorText">{saveError}</Alert>}
+            {saveSucceeded && (
+              <p className="text-sm text-quest-success" role="status">
+                設定を保存しました。
               </p>
             )}
-          </div>
+          </FieldGroup>
 
           <div className={clsx(
             "flex justify-end gap-2 border-t border-quest-card-line bg-quest-settings-footer-bg px-6",
             "py-4",
-            "max-[520px]:px-4",
+            "max-quest-compact:px-4",
           )}>
             <Button
               type="button"

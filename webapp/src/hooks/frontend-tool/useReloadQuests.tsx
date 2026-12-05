@@ -4,7 +4,7 @@ import type { Quest } from "../../lib/quests/model";
 import { parseToolResult } from "../../lib/copilotkit/toolResult";
 import { Alert } from "../../components/ui/alert";
 
-// reload_quests が返す値(取得し直した後のクエストの数)
+// reload_quests が返す値(取得し直した1ページ目のクエストの数)
 const reloadResultSchema = z.object({ count: z.number() });
 
 interface Options {
@@ -20,7 +20,7 @@ export function useReloadQuests({ reloadQuests, shareQuestBoard }: Options) {
       "保存済みのクエストを API から取得し直して、クエストボードを更新する。" +
       "通常は save_quests 後に Shared State が自動で更新を要求するため、" +
       "ユーザーから再読み込みを頼まれた場合に使う。" +
-      "更新後のクエスト数が返る",
+      "更新後の1ページ目に表示するクエスト数が返る。全件数ではない",
     parameters: z.object({}),
     handler: async () => {
       const latest = await reloadQuests();
@@ -32,7 +32,7 @@ export function useReloadQuests({ reloadQuests, shareQuestBoard }: Options) {
       const count = parseToolResult(result, reloadResultSchema)?.count ?? null;
 
       return (
-        <Alert variant="quest" className="my-2 text-[13px]" role="status">
+        <Alert variant="quest" size="compact" className="my-2" role="status">
           {status === "complete" && count !== null
             ? `クエストボードを更新しました(${count} 件)`
             : "クエストボードを更新しています…"}

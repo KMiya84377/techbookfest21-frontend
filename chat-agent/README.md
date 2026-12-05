@@ -2,12 +2,14 @@
 
 Webアプリのチャットから呼ばれる、Strands Agentsのエージェント（AG-UI）です。Jevによる表示先の推奨、記憶（AgentCore Memory）、新着ニュースの選定、学習内容の関連分析、週間レポートの集計を担当します。定期実行用のエージェント（[batch-agent](../batch-agent/README.md)）とは、環境を完全に分けています。
 
-このフォルダで、次のように起動・テストします（Python 3.12以上とuvが必要）。
+このフォルダで、次のように起動・テストします（Python 3.14とuvが必要。ag-ui-strandsが3.15に未対応のため、3.15は使えません）。
 
 ```bash
 uv run python -m chat.main
 uv run --with pytest python -m pytest tests
 ```
+
+`tests/test_agent_invocations.py`は、エージェントを`/invocations`から動かし、返るAG-UIのイベントを確かめます。モデルの代わりに、テストの中でAIMock（LLMock）を起動します（`webapp/`で`npm install`が必要。入っていないときは飛ばします）。テストの方針は[docs/test/README.md](../docs/test/README.md)にあります。
 
 AWSの構成(Runtime・記憶・IAM)は、`infra/stack.ts` のCDKで定義しています。CDKのアプリは `webapp/` にあり、`webapp/cdk-blocks/index.cdk.ts` から呼ばれます(`npm run deploy:agent`)。
 
@@ -66,6 +68,39 @@ Webアプリの `/api/news-notifications` が、通常のチャットとは別�
 WebアプリとBlocksのローカル認証APIを起動し、`BLOCKS_WEB_URL=http://localhost:4321 uv run python -m chat.main` で起動します。Web側から `AGENT_URL=http://localhost:8080/invocations` へ接続します。ニュースの保存・保存済みニュースの取得は、Webサーバーが確認したCookieを使い、Webアプリの `/api/agent-news` 経由でBlocksへ中継します。Cookieはツール実行用のメタデータにだけ保持し、ユーザー入力やモデル用コンテキストへは入れません。
 
 AWS用のRuntimeにはBLOCKS_WEB_URLを設定せず、Blocksが構築したDynamoDBのテーブル名を渡します。
+
+## AWS Emulatorでの結合テスト
+
+記憶（AgentCore Memory）をAWS Emulatorに、モデル（Bedrock）をAIMock（LLMock）に向けて、会話の保存と読み込みを確かめます（`tests/test_memory_emulator.py`）。普段の`pytest`では飛ばし、環境変数`AWS_EMULATOR_MEMORY_TEST=1`のときだけ動きます。
+
+1. AWS Emulatorを、ポート9297で起動します。イメージの作り方と起動の手順は、[docs/test/aws-emulator.md](../docs/test/aws-emulator.md)にあります。
+
+2. 別のターミナルで、AIMock（LLMock）を起動します（`webapp/`に入っている`@copilotkit/aimock`を使います）。
+
+```bash
+cd ../webapp
+npx llmock -p 4012 -f ../chat-agent/tests/fixtures/bedrock-llmock.json
+```
+
+3. このフォルダでテストを実行します。
+
+```bash
+E=~/.aws/emulator/9297
+AWS_EMULATOR_MEMORY_TEST=1 \
+AWS_ENDPOINT_URL=https://127.0.0.1:9297 \
+AWS_ENDPOINT_URL_BEDROCK_RUNTIME=http://127.0.0.1:4012 \
+AWS_SHARED_CREDENTIALS_FILE=$E/emulator_credentials \
+AWS_CONFIG_FILE=$E/config \
+AWS_CA_BUNDLE=$E/ca.pem \
+AWS_EC2_METADATA_DISABLED=true \
+AWS_DISABLE_HOST_PREFIX_INJECTION=true \
+uv run --with pytest python -m pytest tests/test_memory_emulator.py
+```
+
+- `AWS_ENDPOINT_URL`はAWSのすべてのサービスをAWS Emulatorへ向け、`AWS_ENDPOINT_URL_BEDROCK_RUNTIME`はBedrockだけをAIMock（LLMock）へ向けます（サービスごとの指定が優先されます）。
+- `AWS_PROFILE`は設定しないでください（空の値でも、プロファイルが見つからないエラーになります）。
+- モデルは`streaming=False`（Converse）で呼びます。AIMock（LLMock）1.48.1のConverseStreamは、テキストの応答をbotocoreが受け付けない形で返すためです。
+- テストは、アプリの`session_manager_provider`が作る記憶の設定を使い、エージェントを非同期（`invoke_async`）で呼びます。記憶を非同期で保存する設定（`async_mode=True`）では、同期で呼ばないようSDKが警告します。
 
 ## 週間レポート
 

@@ -66,7 +66,7 @@ cfnUserPool.addPropertyOverride(
 );
 
 // チャット用エージェントのスタックを作成
-createChatAgentStack(app, {
+const { memory: chatMemory } = createChatAgentStack(app, {
   env,
   tables: {
     news: newsTableName,
@@ -87,6 +87,15 @@ const hosting = createHosting(web, { userPoolId, userPoolClientId });
 
 const ssrFunction = hosting.ssrFunction;
 if (!ssrFunction) throw new Error("Astro SSR用Lambdaがありません");
+
+// 会話履歴は対話用の短期記憶を読むだけ。保存・削除の権限は付けない。
+ssrFunction.addEnvironment("CHAT_MEMORY_ID", chatMemory.memoryId);
+ssrFunction.addToRolePolicy(
+  new iam.PolicyStatement({
+    actions: ["bedrock-agentcore:ListSessions", "bedrock-agentcore:ListEvents"],
+    resources: [chatMemory.memoryArn],
+  }),
+);
 
 // SSR 用 Lambda に必要な権限だけを付ける
 dynamodb.Table.fromTableName(web, "News", newsTableName).grantReadData(

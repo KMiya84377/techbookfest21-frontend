@@ -2,6 +2,7 @@ import { z } from "zod";
 import { questStore } from "./_server/quests/store";
 import { loadProgress } from "./_server/learning/service";
 import { QuestNotFoundError } from "./_server/quests/errors";
+import { parseQuestPageRequest } from "./_server/quests/pageRequest";
 import { badRequest, json, readJson, withUser } from "./_helpers";
 
 // PATCH の本文(保存するクエストの状態)
@@ -14,10 +15,16 @@ const questStateSchema = z.object({
 
 // ログインしたユーザー自身のクエストを返す(エージェントは通さない)
 //   mock モード(認証なし)では、DynamoDB を使わず、サンプルのクエストを返す(questStore が切り替える)
-export const GET = withUser("quests.get", async ({ userId, log }) => {
+export const GET = withUser("quests.get", async ({ url, userId, log }) => {
+  const pageRequest = parseQuestPageRequest(url, userId);
+  if (!pageRequest) return badRequest("検索条件または取得位置が不正です");
   try {
-    return json({ quests: await questStore.list(userId) });
+    const { filter, position, now } = pageRequest;
+    const page = await questStore.page(userId, filter, position, now);
+    return json({ ...page, nextCursor: pageRequest.encodeCursor(page.nextCursor) });
   } catch (error) {
+    if (error instanceof Error && error.name === "InvalidQueryException")
+      return badRequest("取得位置が不正です");
     log.error("クエストの取得に失敗しました", { err: error });
     return json({ error: "クエストを取得できませんでした" }, 500);
   }

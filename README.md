@@ -19,6 +19,7 @@
 | [webapp/](webapp/README.md) | Webアプリ(Astro・React・CopilotKit)と、AWS CDK Blocksの定義 |
 | [chat-agent/](chat-agent/README.md) | チャット用のAIエージェント(Strands Agents、AG-UI) |
 | [batch-agent/](batch-agent/README.md) | 毎朝ニュースを取得する、定期実行用のAIエージェント |
+| [docs/test/](docs/test/README.md) | ローカル開発のテスト戦略、テストケース表、AWS Emulatorの使い方 |
 | [.github/workflows/](.github/workflows/README.md) | デプロイのワークフロー(GitHub Actions) |
 
 ## 本の章とコードの対応

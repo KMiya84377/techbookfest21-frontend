@@ -34,7 +34,7 @@ async function registerTool(updateFilter: (patch: filters.FilterPatch) => filter
 
 test("検索条件の変更を処理へ渡し、変更前後と件数をチャットに表示する", async () => {
   const patch = { services: ["Lambda"], sinceDays: 7 };
-  const change = { before: ["未着手"], after: ["Lambda", "直近7日"], count: 2, total: 5 };
+  const change = { before: ["未着手"], after: ["Lambda", "直近7日"], count: 2, hasNext: true };
   const tool = await registerTool(value => {
     assert.equal(value, patch);
     return change;
@@ -42,19 +42,19 @@ test("検索条件の変更を処理へ渡し、変更前後と件数をチャ�
   assert.equal(tool.name, "update_quest_filter");
   assert.equal(await tool.handler(patch), change);
   const html = renderToStaticMarkup(tool.render({ status: "complete", result: JSON.stringify(change) }));
-  for (const text of ["メイン領域を更新しました", "未着手", "Lambda / 直近7日", "2 件(全 5 件)"]) {
+  for (const text of ["メイン領域を更新しました", "未着手", "Lambda / 直近7日", "2 件（続きあり）"]) {
     assert.ok(html.includes(text), text);
   }
   assert.match(html, /role="status"/);
 });
 
 test("検索条件なし・0件・結果の未到着や不正なJSONでも従来の表示を維持する", async () => {
-  const change = { before: [], after: [], count: 0, total: 0 };
+  const change = { before: [], after: [], count: 0, hasNext: false };
   const tool = await registerTool(() => change);
   const html = (status: string, result?: string) => renderToStaticMarkup(tool.render({ status, result }));
   const empty = html("complete", JSON.stringify(change));
   assert.equal((empty.match(/条件なし/g) ?? []).length, 2);
-  assert.ok(empty.includes("0 件(全 0 件)"));
+  assert.ok(empty.includes("このページ") && empty.includes("0 件"));
   assert.match(html("executing"), /メイン領域を更新しています…/);
   assert.match(html("complete", "{"), /メイン領域を更新しました/);
 });

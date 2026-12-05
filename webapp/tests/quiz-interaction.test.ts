@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import * as jsxRuntime from "react/jsx-runtime";
 import { z } from "zod";
+import { cn } from "cn";
 import { parseToolResult } from "../src/lib/copilotkit/toolResult";
 import { hookHarness } from "./helpers/hookHarness";
 import { loadIsolatedModule } from "./helpers/loadIsolatedModule";
@@ -35,6 +36,7 @@ async function quizScenario(submittedAnswerJson?: string) {
     react: harness.react,
     "react/jsx-runtime": jsxRuntime,
     zod: { z },
+    cn: { cn },
     "@copilotkit/react-core/v2": {
       useHumanInTheLoop: (tool: { name: string }) => assert.equal(tool.name, "show_quiz"),
       UseAgentUpdate: { OnRunStatusChanged: "run-status" },

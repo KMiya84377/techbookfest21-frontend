@@ -81,7 +81,7 @@ export function createBatchAgentStack(
 
   // 毎朝6時(東京時間)に Lambda が、この Runtime を呼ぶ(コードは scheduler/)
   const daily = new lambda.Function(stack, "DailyQuests", {
-    runtime: lambda.Runtime.PYTHON_3_13,
+    runtime: lambda.Runtime.PYTHON_3_14,
     handler: "handler.handler",
     code: lambda.Code.fromAsset(path.join(agentDir, "scheduler")),
     timeout: Duration.minutes(15),

@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, type ReactNode } from "react";
 import type { LearningInsight } from "../../lib/learning/model";
 import { learningUISchema } from "../../lib/learning/openGenerativeUI";
+import { Alert } from "../ui/alert";
 
 const LearningUIRenderer = lazy(() => import("./LearningUIRenderer"));
 
@@ -14,9 +15,9 @@ class DiagramBoundary extends Component<
   }
   render() {
     return this.state.failed ? (
-      <p role="alert" className="p-4 text-sm">
+      <Alert variant="inline" className="p-4">
         図解を表示できません。関係の説明を以下で確認できます。
-      </p>
+      </Alert>
     ) : (
       this.props.children
     );
@@ -37,7 +38,7 @@ export default function LearningDiagram({
     ? "図解のデータを読み込めません。関係の説明を以下で確認できます。"
     : "旧形式の通知です。ニュース同士の関係を文章で表示します。";
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <p className="text-sm leading-relaxed">{insight.diagram.summary}</p>
       {parsed.success ? (
         <div
@@ -62,7 +63,7 @@ export default function LearningDiagram({
           {unavailableUiMessage}
         </p>
       )}
-      <ol className="space-y-3" aria-label="ニュース同士の関係">
+      <ol role="list" className="flex flex-col gap-3" aria-label="ニュース同士の関係">
         {insight.diagram.edges.map((edge, index) => (
           <li
             key={`${edge.from}-${edge.to}`}
@@ -80,7 +81,7 @@ export default function LearningDiagram({
         <summary className="cursor-pointer text-quest-brown">
           関連づけに使った学習内容
         </summary>
-        <ul className="mt-3 space-y-3">
+        <ul role="list" className="mt-3 flex flex-col gap-3">
           {insight.diagram.nodes.map((node) => (
             <li key={node.questId}>
               <strong>{sources.get(node.questId)?.title}</strong>

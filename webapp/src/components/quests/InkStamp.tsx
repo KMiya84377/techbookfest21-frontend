@@ -1,4 +1,4 @@
-import { clsx } from "cn";
+import { cn } from "cn";
 
 export default function InkStamp({
   rank,
@@ -9,9 +9,10 @@ export default function InkStamp({
 }) {
   return (
     <span
-      className={clsx(
+      className={cn(
         "ink-stamp absolute right-[14px] bottom-[19px] w-[89px] opacity-[0.86]",
         "[transform:rotate(var(--stamp-tilt))] mix-blend-multiply",
+        "max-quest-stacked:static max-quest-stacked:w-11 max-quest-stacked:shrink-0",
         cleared && "is-cleared",
       )}
       aria-hidden="true"

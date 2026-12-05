@@ -1,0 +1,56 @@
+{
+  "fixtures": [
+    {
+      "match": { "toolCallId": "call-fetch" },
+      "response": {
+        "toolCalls": [
+          {
+            "id": "call-save",
+            "name": "save_quests",
+            "arguments": "{\"quests\":[{\"id\":\"news-a\",\"title\":\"タイトル\",\"services\":[\"Amazon EC2\"],\"summary\":\"要約\",\"importance\":\"medium\",\"minutes\":5,\"published_at\":\"2026-11-19T00:00:00Z\",\"source_label\":\"AWS What's New\",\"source_url\":\"https://aws.amazon.com/new/\",\"changes\":[\"変更\"],\"before\":\"これまで\",\"after\":\"更新後\",\"impact_changes\":\"変わる\",\"impact_unchanged\":\"変わらない\",\"impact_check\":\"要検証\",\"checks\":[\"確認\"]}]}"
+          }
+        ]
+      }
+    },
+    {
+      "match": { "toolCallId": "call-save" },
+      "response": { "content": "1件のクエストを保存しました。" }
+    },
+    {
+      "match": { "toolCallId": "call-stats" },
+      "response": { "content": "今週は2問に回答しました。" }
+    },
+    {
+      "match": { "userMessage": "ニュースを取得して保存" },
+      "response": {
+        "toolCalls": [{ "id": "call-fetch", "name": "fetch_news", "arguments": "{\"days\":1}" }]
+      }
+    },
+    {
+      "match": { "userMessage": "比較表を追加" },
+      "response": {
+        "toolCalls": [
+          {
+            "id": "call-detail",
+            "name": "update_quest_detail",
+            "arguments": "{\"questId\":\"news-a\",\"section\":{\"id\":\"compare\",\"title\":\"比較\",\"messages\":[]}}"
+          }
+        ]
+      }
+    },
+    {
+      "match": { "userMessage": "今週の学習" },
+      "response": {
+        "toolCalls": [{ "id": "call-stats", "name": "get_weekly_stats", "arguments": "{\"days\":7}" }]
+      }
+    },
+    {
+      "match": { "userMessage": "モデルのエラー" },
+      "response": { "error": { "message": "モックのエラー", "type": "ValidationException" }, "status": 400 }
+    },
+    {
+      "match": { "userMessage": "こんにちは" },
+      "response": { "content": "こんにちは。モックのモデルの回答です。" }
+    }
+  ]
+}

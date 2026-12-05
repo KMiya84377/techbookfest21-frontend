@@ -1,6 +1,6 @@
 # 定期実行用のHTTP AgentCore Runtime
 # ビルドのコンテキストは batch-agent/(chat-agent/ とは、環境を完全に分ける)
-FROM --platform=linux/arm64 ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+FROM --platform=linux/arm64 ghcr.io/astral-sh/uv:python3.14-bookworm-slim
 
 WORKDIR /app
 

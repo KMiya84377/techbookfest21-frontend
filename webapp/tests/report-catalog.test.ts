@@ -66,7 +66,9 @@ test("レポートのデータが未到着・不正でも描画が落ちず、0�
   ]) {
     assert.match(render(props), /データが揃っていません/);
   }
-  assert.match(render({ items: [] }), /表示するデータがありません/);
+  const empty = render({ items: [] });
+  assert.match(empty, /data-slot="empty"/);
+  assert.match(empty, /表示するデータがありません/);
   const html = render({
     items: [
       { label: "月", value: 0 },

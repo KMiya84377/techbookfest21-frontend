@@ -9,7 +9,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding-top: 16px;
+  padding-top: 8px;
   color: var(--ink);
   background: transparent;
 }
@@ -68,11 +68,31 @@
 }
 
 .chat-area [data-testid="copilot-chat-textarea"]::placeholder {
-  color: color-mix(in srgb, var(--ink) 56%, transparent) !important;
+  color: var(--quest-sheet-summary) !important;
+  opacity: 1;
 }
 
 .chat-area [data-testid="copilot-chat"] h1 {
   display: none;
+}
+
+/* CopilotKitのラッパー用のflexが、Streamdownのtableに適用されると列がずれる。 */
+.chat-area [data-testid="copilot-assistant-message"] table[data-streamdown="table-wrapper"] {
+  display: table;
+}
+
+/* 少ない列は折り返し、多い列のスクロールは既存の表の外枠に任せる。 */
+.chat-area table[data-streamdown] :is(th, td) {
+  min-inline-size: 4.5rem;
+  padding: 0.375rem 0.5rem;
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.chat-area table[data-streamdown] code {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* 初期状態の入力欄は、中央ではなくノートの下端に置く。 */
@@ -118,17 +138,71 @@
   outline-offset: 2px;
 }
 
-@media (max-width: 600px) {
-  .chat-area [data-testid="copilot-suggestions"] {
-    justify-content: center;
-    overflow: visible;
-    flex-wrap: wrap;
-    padding-bottom: 1px;
+@media (width < 900px) {
+  /* スマホでは入力欄を会話の下に置き、候補や本文に重ねない。 */
+  .chat-area [data-testid="copilot-input-overlay"] {
+    position: relative;
+    flex: 0 0 auto;
+  }
+
+  .chat-area [data-testid="copilot-chat"]:has(> [data-testid="copilot-input-overlay"])
+  [data-testid="copilot-scroll-content"] {
+    /* 入力欄を重ねるためのSDKの余白は、通常配置では不要。 */
+    padding-bottom: 12px !important;
+  }
+
+  .chat-area [data-testid="copilot-chat-textarea"] {
+    min-block-size: calc(1lh + 0.5rem);
+    padding-block: 0.25rem;
+  }
+
+  .chat-area [data-testid="copilot-chat-textarea"]:placeholder-shown {
+    min-block-size: calc(2lh + 0.5rem);
+  }
+
+  .chat-area :is([data-testid="copilot-send-button"], [data-testid="copilot-add-menu-button"]) {
+    min-inline-size: var(--spacing-quest-touch-target);
+    min-block-size: var(--spacing-quest-touch-target);
   }
 
   .chat-area [data-testid="copilot-suggestion"] {
-    flex: 1 1 calc(50% - 7px);
-    max-width: 180px;
+    min-block-size: var(--spacing-quest-touch-target);
+    font-size: 0.875rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .chat-area [data-testid="copilot-suggestions"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    overflow: visible;
+    padding-inline: 4px;
+  }
+
+  .chat-area [data-testid="copilot-suggestion"] {
+    min-width: 0;
+    padding-inline: 7px;
+  }
+
+  .chat-area [data-testid="copilot-suggestion"] > span:last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+
+.quest-detail-a2ui {
+  container: quest-detail-a2ui / inline-size;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A2UI標準のRowはインラインで横並びを指定する。狭い表示先では縦に並べる。 */
+@container quest-detail-a2ui (max-width: 360px) {
+  .quest-detail-a2ui [style*="flex-direction: row"] {
+    flex-direction: column !important;
+    align-items: stretch !important;
   }
 }
 

@@ -20,9 +20,10 @@ interface Options {
   // API から取得したボードのクエストと、詳細を開いているクエストの ID、適用中の検索条件
   quests: Quest[] | null;
   openedId: string | null;
+  openedQuest?: Quest;
   filter: QuestFilter;
   // メイン領域(クエストボード)の検索条件を変える。変更の内容を返す
-  updateFilter: (patch: FilterPatch) => FilterChange;
+  updateFilter: (patch: FilterPatch) => FilterChange | Promise<FilterChange>;
   // クエストを取得し直して、ボードを更新する
   reloadQuests: () => Promise<Quest[]>;
   onRefreshError: (message: string) => void;
@@ -44,6 +45,7 @@ interface Options {
 export function useCopilotKitIntegration({
   quests,
   openedId,
+  openedQuest,
   filter,
   updateFilter,
   reloadQuests,
@@ -60,11 +62,11 @@ export function useCopilotKitIntegration({
     userSettings,
     userSettingsReady,
   });
-  useScreenContext({ quests, openedId, filter, detailExtras });
+  useScreenContext({ quests, openedId, ...(openedQuest && { openedQuest }), filter, detailExtras });
   useShowQuiz();
   useShowChoices();
   useUpdateQuestFilter(updateFilter);
   useUpdateQuestDetail(updateDetail);
   useReloadQuests({ reloadQuests, shareQuestBoard });
-  useChatSuggestions();
+  useChatSuggestions(Boolean(openedQuest));
 }

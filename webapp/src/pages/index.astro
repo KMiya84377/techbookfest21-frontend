@@ -11,7 +11,9 @@ import App from "../components/App";
 		<meta name="generator" content={Astro.generator} />
 		<title>AWS クエストボード</title>
 	</head>
-	<body>
-		<App client:only="react" />
+	<body class="bg-quest-bg font-quest-body text-quest-body">
+		<div class="isolate">
+			<App client:only="react" />
+		</div>
 	</body>
 </html>

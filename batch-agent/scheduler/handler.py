@@ -18,10 +18,11 @@ from botocore.awsrequest import AWSRequest
 RUNTIME_ARN = os.environ["RUNTIME_ARN"]
 REGION = RUNTIME_ARN.split(":")[3]
 
-def run_agent(days: int) -> dict:
+
+def run_agent(days: int | None = None) -> dict:
     """HTTP Runtimeを1回呼び出し、JSONの結果を受け取る。"""
     execution_id = f"daily-quests-{uuid.uuid4()}"
-    body = json.dumps({"days": days})
+    body = json.dumps({"days": days} if days is not None else {})
     url = (
         f"https://bedrock-agentcore.{REGION}.amazonaws.com"
         f"/runtimes/{urllib.parse.quote(RUNTIME_ARN, safe='')}/invocations?qualifier=DEFAULT"
@@ -51,10 +52,10 @@ def run_agent(days: int) -> dict:
 
 
 def handler(event, context):
-    """event: {"days": 1}(省略すると 1 日分)"""
+    """eventのdaysを省略した定期実行では、Runtimeの既定値を使う。"""
     event = event or {}
-    days = int(event.get("days", 1))
     try:
+        days = int(event["days"]) if "days" in event else None
         result = run_agent(days)
     except Exception as error:
         result = {"error": f"{type(error).__name__}: {error}"}

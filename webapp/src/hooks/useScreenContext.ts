@@ -8,6 +8,7 @@ interface Options {
   // API から取得したボードのクエストと、詳細を開いているクエストの ID、適用中の検索条件
   quests: Quest[] | null;
   openedId: string | null;
+  openedQuest?: Quest;
   filter: QuestFilter;
   // 詳細を開いているクエストに、チャットで追加した表示(クエストの ID ごと)
   detailExtras: Record<string, DetailSection[]>;
@@ -19,28 +20,29 @@ interface Options {
 export function useScreenContext({
   quests,
   openedId,
+  openedQuest,
   filter,
   detailExtras,
 }: Options) {
   useAgentContext({
     description:
-      "クエストボードのクエスト一覧(id つき)。クエストの id は、ここにあるものを使う",
+      "クエストボードの現在のページに表示しているクエスト一覧(id つき)。保存済みの全件ではない",
     value: toSharedQuests(quests ?? []),
   });
-  const opened = quests?.find((quest) => quest.id === openedId);
+  const opened = openedQuest ?? quests?.find((quest) => quest.id === openedId);
   useAgentContext({
     // 先頭の [opened_quest] は、エージェントの UI ルーターが詳細を開いているかを見分ける目印
     // (chat-agent/chat/ui_router.py の OPENED_QUEST_CONTEXT_MARKER と合わせる)
     description:
       "[opened_quest] ユーザーが、いま詳細を開いているクエスト(なければ null)。" +
       "「このクエスト」は、これを指す",
+    // CopilotKitは文字列をそのまま使う。JSON化したときにundefinedの項目は省かれる。
     value: opened
-      ? {
-          // value は JSON の値の型。Quest の省略可能な項目(undefined)を落とすため、JSON を通す
-          ...JSON.parse(JSON.stringify(opened)),
+      ? JSON.stringify({
+          ...opened,
           // すでにチャットで追加した表示(更新するときは、同じ id を使う)
           chatAddedSections: detailExtras[opened.id] ?? [],
-        }
+        })
       : null,
   });
   useAgentContext({

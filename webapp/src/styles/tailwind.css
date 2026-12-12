@@ -2,6 +2,18 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* 既存の画面幅を維持するため、このアプリ固有の境界はpxで揃える。 */
+@theme {
+  --breakpoint-quest-compact: 520px;
+  --breakpoint-quest-narrow: 600px;
+  --breakpoint-quest-stacked: 900px;
+  --spacing-quest-control: 30px;
+  --spacing-quest-touch-target: 44px;
+  --radius-quest-square: 2px;
+  --text-quest-caption: 10px;
+  --text-quest-small: 13px;
+}
+
 /* アプリ固有の色は既存のクエストテーマをそのまま Tailwind から参照する。 */
 @theme inline {
   --color-background: var(--panel);
@@ -19,6 +31,7 @@
   --color-accent-foreground: var(--ink);
   --color-destructive: #8a1f1f;
   --color-quest-bg: var(--bg);
+  --color-quest-body: var(--text);
   --color-quest-paper: var(--paper);
   --color-quest-paper-2: var(--paper-2);
   --color-quest-ink: var(--ink);
@@ -26,6 +39,8 @@
   --color-quest-wax: var(--wax);
   --color-quest-board: var(--board);
   --color-quest-board-dark: var(--board-dark);
+  --color-quest-board-ink: var(--board-text);
+  --color-quest-board-muted: var(--board-muted);
   --color-quest-card: var(--quest-card);
   --color-quest-card-header: var(--quest-card-header);
   --color-quest-card-line: var(--quest-card-line);
@@ -44,6 +59,7 @@
   --color-quest-badge-news: var(--quest-badge-news);
   --color-quest-badge-chat: var(--quest-badge-chat);
   --color-quest-unread-badge: var(--quest-unread-badge);
+  --color-quest-unread-ink: var(--quest-unread-ink);
   --color-quest-busy-dot: var(--quest-busy-dot);
   --color-quest-primary-hover: var(--quest-primary-hover);
   --color-quest-outline-hover: var(--quest-outline-hover);
@@ -88,12 +104,15 @@
   --color-quest-sheet-importance: var(--quest-sheet-importance);
   --color-quest-board-footer: var(--quest-board-footer);
   --color-quest-board-footer-line: var(--quest-board-footer-line);
-  --color-quest-board-emblem: var(--quest-board-emblem);
   --color-quest-notice-hover: var(--quest-notice-hover);
   --color-quest-diagram-bg: var(--quest-diagram-bg);
   --color-quest-settings-notice-bg: var(--quest-settings-notice-bg);
   --color-quest-selected-bg: var(--quest-selected-bg);
+  --color-quest-option-selected-bg: color-mix(in srgb, var(--quest-brown) 14%, transparent);
+  --color-quest-field-bg: var(--quest-field-bg);
   --color-quest-settings-footer-bg: var(--quest-settings-footer-bg);
+  --font-quest-body:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Hiragino Sans", sans-serif;
   --font-quest-display: Georgia, "Yu Mincho", serif;
   --font-quest-copy: "Yu Mincho", "Hiragino Mincho ProN", serif;
   --font-quest-tavern: var(--font-tavern);

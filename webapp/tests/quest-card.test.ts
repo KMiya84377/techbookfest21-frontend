@@ -45,8 +45,11 @@ test("カードは1つのボタンのまま、日付・タイトル・要約・�
 });
 
 test("状態・重要度・復習表示を切り替えても、紙の傾きや位置を維持する", () => {
-  const originalStyle = renderCard().match(/style="([^"]+)"/)?.[1];
+  const original = renderCard();
+  const originalStyle = original.match(/style="([^"]+)"/)?.[1];
+  const originalVariant = original.match(/data-paper-variant="([^"]+)"/)?.[1];
   assert.ok(originalStyle);
+  assert.ok(originalVariant);
   for (const status of ["todo", "viewed", "cleared"] as const) {
     for (const importance of ["high", "medium", "low"] as const) {
       for (const review of [false, true]) {
@@ -60,11 +63,27 @@ test("状態・重要度・復習表示を切り替えても、紙の傾きや�
         )?.[1];
         assert.equal(stampText, status === "cleared" ? "済" : RANK[importance]);
         assert.equal(html.match(/style="([^"]+)"/)?.[1], originalStyle);
+        assert.equal(html.match(/data-paper-variant="([^"]+)"/)?.[1], originalVariant);
       }
     }
   }
   assert.doesNotMatch(renderCard(), /[\s"]animate-none[\s"]/);
   assert.match(renderCard(quest, false), /[\s"]animate-none[\s"]/);
+});
+
+test("カードIDごとに紙の形を選び、必要な折り目やめくれだけを表示する", () => {
+  const variants = [
+    ["agentcore-agui", "folded"],
+    ["lambda-streaming", "flat"],
+    ["bedrock-models", "curled"],
+  ] as const;
+
+  for (const [id, variant] of variants) {
+    const html = renderCard({ ...quest, id });
+    assert.ok(html.includes(`data-paper-variant="${variant}"`));
+    assert.equal(html.includes('class="quest-fold '), variant === "folded");
+    assert.equal(html.includes('class="quest-turn '), variant === "curled");
+  }
 });
 
 test("カードを押すと、対象クエストのIDで詳細を開く", () => {

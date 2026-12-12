@@ -123,5 +123,5 @@ export function createChatAgentStack(
   });
   new CfnOutput(stack, "AgentRuntimeArn", { value: runtime.agentRuntimeArn });
 
-  return { stack, runtime };
+  return { stack, runtime, memory };
 }

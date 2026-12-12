@@ -5,6 +5,7 @@ import type { Quest } from "../src/lib/quests/model";
 import type { ApiFetch } from "../src/hooks/useApiFetch";
 import { DEFAULT_USER_SETTINGS } from "../src/lib/userSettings/model";
 import { buildSampleQuests } from "../mock/sampleQuests";
+import { EMPTY_FILTER } from "../src/lib/quests/filter";
 import { hookHarness } from "./helpers/hookHarness";
 import { loadIsolatedModule } from "./helpers/loadIsolatedModule";
 
@@ -14,23 +15,25 @@ const quest: Quest = { ...buildSampleQuests()[0], status: "todo" };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status });
 
-async function questScenario() {
+async function questScenario(onGet?: (url: string) => Response | Promise<Response>) {
   const harness = hookHarness();
   const { useQuests } = await loadIsolatedModule<typeof import("../src/hooks/useQuests")>(
-    "src/hooks/useQuests.ts", { react: harness.react },
+    "src/hooks/useQuests.ts", {
+      react: harness.react, "../lib/quests/filter": { EMPTY_FILTER },
+    },
   );
   let serverQuests = [quest];
   const saves: {
     body: { status: string; review?: boolean };
     resolve: (response: Response) => void;
   }[] = [];
-  const apiFetch: ApiFetch = async (_url, init = {}) => {
+  const apiFetch: ApiFetch = async (url, init = {}) => {
     if (init.method === "PATCH") {
       const pending = Promise.withResolvers<Response>();
       saves.push({ body: JSON.parse(init.body as string), resolve: pending.resolve });
       return pending.promise;
     }
-    return json({ quests: serverQuests });
+    return onGet ? onGet(url) : json({ quests: serverQuests });
   };
   const render = () => harness.render(() => useQuests(apiFetch));
   const loading = render();
@@ -100,6 +103,47 @@ test("一覧の再取得直後は、再描画の前でも最新のクエスト�
   assert.deepEqual(previous.findDisplayedQuest(added.id), added);
   assert.equal(previous.findDisplayedQuest(quest.id), undefined);
   assert.equal(s.render().displayedQuests?.[0].id, added.id);
+  s.harness.unmount();
+});
+
+test("次へ・前へで取得位置を切り替え、カテゴリが変わったら先頭に戻る", async () => {
+  const seen: URL[] = [];
+  const older = { ...quest, id: "older" };
+  const s = await questScenario((url) => {
+    const request = new URL(url, "https://example.test");
+    seen.push(request);
+    return request.searchParams.has("cursor")
+      ? json({ quests: [older], nextCursor: null })
+      : json({ quests: [quest], nextCursor: "next" });
+  });
+  s.render().movePage("next");
+  await setImmediate();
+  assert.equal(s.render().pageNumber, 2);
+  assert.equal(s.render().displayedQuests?.[0].id, "older");
+  assert.equal(seen.at(-1)?.searchParams.get("cursor"), "next");
+  s.render().movePage("previous");
+  await setImmediate();
+  assert.equal(s.render().pageNumber, 1);
+  assert.equal(seen.at(-1)?.searchParams.has("cursor"), false);
+  s.render().movePage("next");
+  await setImmediate();
+  await s.render().searchQuests({ category: "ai_ml" });
+  assert.equal(s.render().pageNumber, 1);
+  assert.equal(seen.at(-1)?.searchParams.has("cursor"), false);
+  assert.equal(seen.at(-1)?.searchParams.get("filter"), '{"category":"ai_ml"}');
+  s.harness.unmount();
+});
+
+test("一覧にない詳細をIDで取得し、表示中のページの内容を変えない", async () => {
+  const older: Quest = { ...quest, id: "older", status: "viewed" };
+  const s = await questScenario((url) =>
+    url === "/api/quests/older" ? json({ quest: older }) : json({ quests: [quest], nextCursor: null }),
+  );
+  assert.equal(await s.render().openQuest(older.id), true);
+  assert.equal(s.render().findDisplayedQuest(older.id)?.id, older.id);
+  assert.deepEqual(s.render().displayedQuests?.map(({ id }) => id), [quest.id]);
+  s.render().closeQuest();
+  assert.equal(s.render().findDisplayedQuest(older.id), undefined);
   s.harness.unmount();
 });
 

@@ -23,6 +23,7 @@ function Content({ section }: { section: DetailSection }) {
   return (
     <A2UIRenderer
       surfaceId={section.id}
+      className="quest-detail-a2ui"
       fallback={<p role="status">UIを準備しています…</p>}
     />
   );

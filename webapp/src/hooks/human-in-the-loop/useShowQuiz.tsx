@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { cn } from "cn";
 import {
   UseAgentUpdate,
   useHumanInTheLoop,
@@ -175,7 +176,7 @@ export function Quiz(props: Props) {
         </Button>
       ) : (
         <div
-          className={`mt-2.5 rounded-lg px-3 py-2.5 ${RESULT_CLASS[currentOutcome]}`}
+          className={cn("mt-2.5 rounded-lg px-3 py-2.5", RESULT_CLASS[currentOutcome])}
           role="status"
         >
           <strong>{outcomeLabel}</strong>

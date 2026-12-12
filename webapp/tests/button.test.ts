@@ -51,6 +51,21 @@ test("既存のButtonのスタイルと無効化は維持する", () => {
   assert.match(disabled, /disabled=""/);
 });
 
+test("questとquestActiveは見た目を共有し、枠色だけを切り替える", () => {
+  for (const [variant, border] of [
+    ["quest", "border-quest-line"],
+    ["questActive", "border-quest-wax"],
+  ] as const) {
+    const html = renderToStaticMarkup(createElement(Button, { variant }));
+    const classes = html.match(/class="([^"]*)"/)?.[1].split(/\s+/);
+    assert.ok(classes);
+    for (const name of [border, "bg-quest-paper", "text-quest-ink", "hover:bg-quest-paper-2"]) {
+      assert.ok(classes.includes(name), `${variant}: ${name}`);
+    }
+    assert.equal(classes.includes(variant === "quest" ? "border-quest-wax" : "border-quest-line"), false);
+  }
+});
+
 test("DialogとPopoverのCloseにButtonを合成しても、ボタンを入れ子にしない", () => {
   const trees = [
     createElement(
@@ -100,6 +115,10 @@ test("クエストカードは共通Buttonを使い、独自の紙面レイア�
       quests: [quest],
       filter: {},
       onFilterChange: () => {},
+      pageNumber: 1,
+      pageLoading: false,
+      hasNextPage: true,
+      onMovePage: () => {},
       onOpen: () => {},
     }),
   );
@@ -108,5 +127,7 @@ test("クエストカードは共通Buttonを使い、独自の紙面レイア�
   assert.match(card, /data-slot="button"/);
   assert.match(card, /text-left/);
   assert.doesNotMatch(card, /inline-flex|h-8|whitespace-nowrap/);
+  assert.doesNotMatch(html, /PER ASPERA AD ASTRA|quest-board-emblem/);
+  assert.match(html, /紙の揺れ/);
   assert.doesNotMatch(html, /<button\b[^>]*>(?:(?!<\/button>)[\s\S])*<button\b/);
 });

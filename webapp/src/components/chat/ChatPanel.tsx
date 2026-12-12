@@ -1,107 +1,144 @@
-import { useEffect, type Ref } from "react";
+import { useEffect, useRef, type KeyboardEvent, type Ref } from "react";
 import { CopilotChat } from "@copilotkit/react-core/v2";
 import { MessageSquarePlusIcon } from "lucide-react";
-import { clsx } from "cn";
+import { cn } from "cn";
 import { Button } from "../ui/button";
+import type { ApiFetch } from "../../hooks/useApiFetch";
+import ChatHistory from "./ChatHistory";
+
+function keepTabInsideChat(event: KeyboardEvent<HTMLElement>) {
+  const panel = event.currentTarget;
+  const controls = Array.from(panel.querySelectorAll<HTMLElement>(
+    "button, a[href], input, select, textarea, [tabindex]",
+  )).filter((element) =>
+    element.tabIndex >= 0 && !element.matches(":disabled") &&
+    !element.closest("[inert], [aria-hidden='true']") &&
+    element.getClientRects().length > 0 &&
+    getComputedStyle(element).visibility === "visible",
+  );
+  const first = controls.at(0);
+  const last = controls.at(-1);
+  const focused = document.activeElement;
+  if (!first || !last) return;
+  if (event.shiftKey && focused === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && focused === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
 
 // チャット欄。スマホでは、open のときだけポップアップとして表示する
-//   threadId を変えると、CopilotChat は表示中の会話を消して、新しいスレッドにつなぎ直す
+// threadId で、新しい会話と履歴から選んだ会話を切り替える。
 export default function ChatPanel({
   open,
   onClose,
   threadId,
   onNewThread,
+  onResumeThread,
+  apiFetch,
   ref,
 }: {
   open: boolean;
   onClose: () => void;
   threadId: string;
   onNewThread: () => void;
+  onResumeThread: (id: string) => void;
+  apiFetch: ApiFetch;
   ref: Ref<HTMLElement>;
 }) {
-  // スマホのチャットポップアップは、Escapeキーでも閉じられる
+  const closeButton = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
     if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+    // 入力欄を直接フォーカスすると、スマホのキーボードが開いて画面が狭くなる。
+    closeButton.current?.focus({ preventScroll: true });
+    const mobile = window.matchMedia("(width < 900px)");
+    const onResize = (event: MediaQueryListEvent) => {
+      if (!event.matches) onClose();
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    mobile.addEventListener("change", onResize);
+    return () => mobile.removeEventListener("change", onResize);
   }, [open, onClose]);
 
   return (
     <>
       {open && (
-        <Button
-          variant="unstyled"
-          type="button"
-          className="fixed inset-0 z-[25] hidden cursor-pointer border-0 bg-quest-chat-backdrop max-[900px]:block"
-          aria-label="作戦会議を閉じる"
+        <div
+          className="fixed inset-0 z-[25] hidden cursor-pointer bg-quest-chat-backdrop max-quest-stacked:block"
+          aria-hidden="true"
           onClick={onClose}
         />
       )}
       <aside
         id="quest-chat"
-        className={clsx(
+        className={cn(
           "chat-area relative flex min-w-0 min-h-0 flex-col overflow-hidden rounded-[3px] border",
           "border-quest-chat-line shadow-[0_3px_14px_var(--quest-chat-shadow)]",
-          "[&>*]:min-h-0 [&>*]:flex-1",
-          "max-[900px]:h-[620px] max-[900px]:max-h-[85dvh] max-[900px]:min-h-[430px]",
           open
             ? // スマホでは、開いているときだけ、画面の上に重ねて出す
               [
-                "max-[900px]:fixed max-[900px]:right-3 max-[900px]:bottom-3 max-[900px]:left-3",
-                "max-[900px]:z-[30] max-[900px]:h-[min(640px,calc(100dvh-24px))]",
-                "max-[900px]:max-h-[calc(100dvh-24px)] max-[900px]:min-h-0",
-                "max-[900px]:border-quest-chat-popup-line",
-                "max-[900px]:shadow-[0_12px_34px_var(--quest-chat-popup-shadow)]",
+                "max-quest-stacked:fixed max-quest-stacked:right-3 max-quest-stacked:bottom-3 max-quest-stacked:left-3",
+                "max-quest-stacked:z-[30] max-quest-stacked:h-[min(640px,calc(100dvh-24px))]",
+                "max-quest-stacked:max-h-[calc(100dvh-24px)]",
+                "max-quest-stacked:border-quest-chat-popup-line",
+                "max-quest-stacked:shadow-[0_12px_34px_var(--quest-chat-popup-shadow)]",
               ]
-            : "max-[900px]:hidden",
+            : "max-quest-stacked:hidden",
         )}
-        aria-label="チャット"
+        aria-labelledby="quest-chat-title"
         aria-modal={open ? "true" : undefined}
         role={open ? "dialog" : undefined}
         ref={ref}
+        onKeyDown={(event) => {
+          // 会話履歴のダイアログはポータルで表示され、自分でフォーカスを管理する。
+          if (!open || event.defaultPrevented || !event.currentTarget.contains(event.target as Node)) return;
+          if (event.key === "Escape") {
+            event.preventDefault();
+            onClose();
+          } else if (event.key === "Tab") {
+            keepTabInsideChat(event);
+          }
+        }}
       >
-        <Button
-          type="button"
-          variant="questOutline"
-          size="icon"
-          className={clsx(
-            "absolute top-[10px] right-[10px] z-[4] size-[30px] rounded-full",
-            "border-quest-chat-button-line bg-quest-chat-button-bg p-0 text-quest-chat-button-ink",
-            "shadow-[0_2px_5px_var(--quest-chat-button-shadow)]",
-            "focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-quest-focus",
-            "max-[900px]:right-[46px]",
-          )}
-          aria-label="新しい会話を始める"
-          title="新しい会話"
-          onClick={onNewThread}
-        >
-          <MessageSquarePlusIcon className="size-4" aria-hidden="true" />
-        </Button>
-        <Button
-          type="button"
-          variant="questOutline"
-          size="icon"
-          className={clsx(
-            "absolute top-[10px] right-[10px] z-[4] hidden size-[30px] rounded-full",
-            "border-quest-chat-button-line bg-quest-chat-button-bg p-0 text-[22px] leading-none",
-            "text-quest-chat-button-ink shadow-[0_2px_5px_var(--quest-chat-button-shadow)]",
-            "focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-quest-focus",
-            "max-[900px]:inline-flex",
-          )}
-          aria-label="チャットを閉じる"
-          onClick={onClose}
-        >
-          ×
-        </Button>
-        <CopilotChat
-          threadId={threadId}
-          labels={{
-            chatInputPlaceholder: "クエストについて質問する",
-          }}
-        />
+        <header className="z-[4] flex shrink-0 items-center justify-between gap-2 border-b border-quest-line px-3 py-2">
+          <h2 id="quest-chat-title" className="font-quest-tavern text-sm font-semibold text-quest-ink">
+            クエスト相談
+          </h2>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <ChatHistory apiFetch={apiFetch} onResume={onResumeThread} />
+            <Button
+              type="button"
+              variant="chatIcon"
+              size="icon-round"
+              aria-label="新しい会話を始める"
+              title="新しい会話"
+              onClick={onNewThread}
+            >
+              <MessageSquarePlusIcon aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="chatIcon"
+              size="icon-round"
+              className="hidden max-quest-stacked:inline-flex"
+              aria-label="クエスト相談を閉じる"
+              onClick={onClose}
+              ref={closeButton}
+            >
+              <span className="text-[22px] leading-none" aria-hidden="true">×</span>
+            </Button>
+          </div>
+        </header>
+        <div className="flex min-h-0 flex-1 flex-col [&>*]:min-h-0 [&>*]:flex-1">
+          <CopilotChat
+            threadId={threadId}
+            labels={{
+              chatInputPlaceholder: "クエストについて質問する",
+            }}
+          />
+        </div>
       </aside>
     </>
   );

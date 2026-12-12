@@ -2,22 +2,21 @@
 @property --quest-curl {
   syntax: "<length>";
   inherits: true;
-  initial-value: 32px;
+  initial-value: 0px;
+}
+.quest {
+  --quest-card-texture: url("/textures/quest-card-paper.webp");
+  --quest-curl: 0px;
 }
 .quest-paper {
   background:
-    radial-gradient(ellipse at 0 100%, #9a5e2554, transparent 40%),
-    radial-gradient(ellipse at 100% 5%, #88542136, transparent 35%),
     linear-gradient(
       94deg,
       #9d75392b,
-      transparent 9% 47%,
-      #714b2410 49.7%,
-      #fff7d952 50.2%,
-      transparent 53% 93%,
+      transparent 9% 93%,
       #9d753930
     ),
-    url("/textures/paper.svg") center / 420px 420px;
+    var(--quest-card-texture) center / 100% 100% no-repeat var(--paper);
   clip-path: polygon(
     0.5% 0.8%,
     18% 0,
@@ -41,11 +40,11 @@
   );
 }
 .quest.importance-high .quest-paper {
-  background-color: #f0dba9;
+  background-color: var(--quest-sheet-important-tint);
   background-blend-mode: multiply;
 }
 .quest.status-cleared .quest-paper {
-  background-color: #e0dcc1;
+  background-color: var(--quest-sheet-cleared-tint);
   background-blend-mode: multiply;
 }
 .quest-pin {
@@ -69,12 +68,13 @@
   transform: rotate(-35deg);
 }
 .quest-fold {
+  --fold: var(--quest-fold-position, 50%);
   background: linear-gradient(
     176deg,
-    transparent 48%,
-    #5c401514 49.5%,
-    #fffae230 50%,
-    transparent 51.5%
+    transparent calc(var(--fold) - 1.3%),
+    #5c40151f calc(var(--fold) - 0.28%),
+    #fffae245 var(--fold),
+    transparent calc(var(--fold) + 1.1%)
   );
 }
 .ink-stamp {
@@ -89,6 +89,9 @@
 }
 .ink-stamp.is-cleared {
   color: #486548;
+}
+.quest-turn {
+  filter: drop-shadow(2px 4px 3px var(--quest-sheet-turn-shadow));
 }
 .quest-turn::before {
   content: "";
@@ -105,14 +108,14 @@
       #75572e80 50%,
       transparent 51%
     ),
-    url("/textures/paper.svg") right bottom / 420px 420px;
+    var(--quest-card-texture) right bottom / 420px auto no-repeat var(--paper);
 }
 .importance-high .quest-turn::before {
-  background-color: #f0dba9;
+  background-color: var(--quest-sheet-important-tint);
   background-blend-mode: multiply;
 }
 .status-cleared .quest-turn::before {
-  background-color: #e0dcc1;
+  background-color: var(--quest-sheet-cleared-tint);
   background-blend-mode: multiply;
 }
 @keyframes paper-breeze {

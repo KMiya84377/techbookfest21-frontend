@@ -5,57 +5,294 @@
     "fixtures": [
       {
         "match": {
+          "toolName": "copilotkitSuggest"
+        },
+        "events": [
+          { "type": "RUN_STARTED", "threadId": "mock-suggestions", "runId": "mock-suggestions-run" },
+          { "type": "TOOL_CALL_START", "toolCallId": "mock-suggestions-tool", "toolCallName": "copilotkitSuggest" },
+          { "type": "TOOL_CALL_ARGS", "toolCallId": "mock-suggestions-tool", "delta": "{\"suggestions\":[{\"title\":\"週間レポート\",\"message\":\"今週の学習レポートを表示してください。\"},{\"title\":\"理解度チェック\",\"message\":\"理解度チェックに挑戦したいです。\"},{\"title\":\"ニュースを図解\",\"message\":\"ニュースを図解してください。毎朝のニュースが学習用カードになるまでの流れを見たいです。\"},{\"title\":\"比較表を追記\",\"message\":\"AgentCore Runtime の AG-UI 対応の詳細に、HTTPとAG-UIの比較表を追記してください。\"},{\"title\":\"ニュースの要点\",\"message\":\"開いているニュースの要点を、AgentCore Runtime の AG-UI 対応を例に教えてください。\"},{\"title\":\"ニュースを絞り込む\",\"message\":\"AgentCoreとLambdaのニュースに絞り込みをしてください。\"}]}" },
+          { "type": "TOOL_CALL_END", "toolCallId": "mock-suggestions-tool" },
+          { "type": "RUN_FINISHED", "threadId": "mock-suggestions", "runId": "mock-suggestions-run" }
+        ]
+      },
+      {
+        "match": {
           "toolCallId": "detail-3-2"
         },
-        "text": "クエストの詳細へ追記しました。(モックの応答です)"
+        "events": [
+          {
+            "type": "RUN_STARTED",
+            "threadId": "mock-thread",
+            "runId": "mock-run-detail-3-2-result"
+          },
+          {
+            "type": "TEXT_MESSAGE_START",
+            "messageId": "mock-detail-3-2-result",
+            "role": "assistant"
+          },
+          {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "messageId": "mock-detail-3-2-result",
+            "delta": "クエストの詳細へ追記しました。(モックの応答です)"
+          },
+          {
+            "type": "TEXT_MESSAGE_END",
+            "messageId": "mock-detail-3-2-result"
+          },
+          {
+            "type": "RUN_FINISHED",
+            "threadId": "mock-thread",
+            "runId": "mock-run-detail-3-2-result"
+          }
+        ]
       },
       {
         "match": {
           "toolCallId": "detail-1"
         },
-        "text": "クエストの詳細を更新しました。(モックの応答です)"
+        "events": [
+          {
+            "type": "RUN_STARTED",
+            "threadId": "mock-thread",
+            "runId": "mock-run-detail-1-result"
+          },
+          {
+            "type": "TEXT_MESSAGE_START",
+            "messageId": "mock-detail-1-result",
+            "role": "assistant"
+          },
+          {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "messageId": "mock-detail-1-result",
+            "delta": "クエストの詳細を更新しました。(モックの応答です)"
+          },
+          {
+            "type": "TEXT_MESSAGE_END",
+            "messageId": "mock-detail-1-result"
+          },
+          {
+            "type": "RUN_FINISHED",
+            "threadId": "mock-thread",
+            "runId": "mock-run-detail-1-result"
+          }
+        ]
       },
       {
         "match": {
           "toolCallId": "detail-2"
         },
-        "text": "クエストの詳細を更新しました。(モックの応答です)"
+        "events": [
+          {
+            "type": "RUN_STARTED",
+            "threadId": "mock-thread",
+            "runId": "mock-run-detail-2-result"
+          },
+          {
+            "type": "TEXT_MESSAGE_START",
+            "messageId": "mock-detail-2-result",
+            "role": "assistant"
+          },
+          {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "messageId": "mock-detail-2-result",
+            "delta": "クエストの詳細を更新しました。(モックの応答です)"
+          },
+          {
+            "type": "TEXT_MESSAGE_END",
+            "messageId": "mock-detail-2-result"
+          },
+          {
+            "type": "RUN_FINISHED",
+            "threadId": "mock-thread",
+            "runId": "mock-run-detail-2-result"
+          }
+        ]
       },
       {
         "match": {
           "toolCallId": "detail-3"
         },
-        "text": "クエストの詳細を更新しました。(モックの応答です)"
+        "events": [
+          {
+            "type": "RUN_STARTED",
+            "threadId": "mock-thread",
+            "runId": "mock-run-detail-3-result"
+          },
+          {
+            "type": "TEXT_MESSAGE_START",
+            "messageId": "mock-detail-3-result",
+            "role": "assistant"
+          },
+          {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "messageId": "mock-detail-3-result",
+            "delta": "クエストの詳細を更新しました。(モックの応答です)"
+          },
+          {
+            "type": "TEXT_MESSAGE_END",
+            "messageId": "mock-detail-3-result"
+          },
+          {
+            "type": "RUN_FINISHED",
+            "threadId": "mock-thread",
+            "runId": "mock-run-detail-3-result"
+          }
+        ]
       },
       {
         "match": {
           "toolCallId": "detail-4"
         },
-        "text": "クエストの詳細を更新しました。(モックの応答です)"
+        "events": [
+          {
+            "type": "RUN_STARTED",
+            "threadId": "mock-thread",
+            "runId": "mock-run-detail-4-result"
+          },
+          {
+            "type": "TEXT_MESSAGE_START",
+            "messageId": "mock-detail-4-result",
+            "role": "assistant"
+          },
+          {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "messageId": "mock-detail-4-result",
+            "delta": "クエストの詳細を更新しました。(モックの応答です)"
+          },
+          {
+            "type": "TEXT_MESSAGE_END",
+            "messageId": "mock-detail-4-result"
+          },
+          {
+            "type": "RUN_FINISHED",
+            "threadId": "mock-thread",
+            "runId": "mock-run-detail-4-result"
+          }
+        ]
       },
       {
         "match": {
           "toolCallId": "quiz-1"
         },
-        "text": "回答を受け取りました。(モックの応答です)"
+        "events": [
+          {
+            "type": "RUN_STARTED",
+            "threadId": "mock-thread",
+            "runId": "mock-run-quiz-1-result"
+          },
+          {
+            "type": "TEXT_MESSAGE_START",
+            "messageId": "mock-quiz-1-result",
+            "role": "assistant"
+          },
+          {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "messageId": "mock-quiz-1-result",
+            "delta": "回答を受け取りました。(モックの応答です)"
+          },
+          {
+            "type": "TEXT_MESSAGE_END",
+            "messageId": "mock-quiz-1-result"
+          },
+          {
+            "type": "RUN_FINISHED",
+            "threadId": "mock-thread",
+            "runId": "mock-run-quiz-1-result"
+          }
+        ]
       },
       {
         "match": {
           "toolCallId": "filter-1"
         },
-        "text": "ボードを更新しました。(モックの応答です)"
+        "events": [
+          {
+            "type": "RUN_STARTED",
+            "threadId": "mock-thread",
+            "runId": "mock-run-filter-1-result"
+          },
+          {
+            "type": "TEXT_MESSAGE_START",
+            "messageId": "mock-filter-1-result",
+            "role": "assistant"
+          },
+          {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "messageId": "mock-filter-1-result",
+            "delta": "ボードを更新しました。(モックの応答です)"
+          },
+          {
+            "type": "TEXT_MESSAGE_END",
+            "messageId": "mock-filter-1-result"
+          },
+          {
+            "type": "RUN_FINISHED",
+            "threadId": "mock-thread",
+            "runId": "mock-run-filter-1-result"
+          }
+        ]
       },
       {
         "match": {
           "toolCallId": "filter-2"
         },
-        "text": "ボードを更新しました。(モックの応答です)"
+        "events": [
+          {
+            "type": "RUN_STARTED",
+            "threadId": "mock-thread",
+            "runId": "mock-run-filter-2-result"
+          },
+          {
+            "type": "TEXT_MESSAGE_START",
+            "messageId": "mock-filter-2-result",
+            "role": "assistant"
+          },
+          {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "messageId": "mock-filter-2-result",
+            "delta": "ボードを更新しました。(モックの応答です)"
+          },
+          {
+            "type": "TEXT_MESSAGE_END",
+            "messageId": "mock-filter-2-result"
+          },
+          {
+            "type": "RUN_FINISHED",
+            "threadId": "mock-thread",
+            "runId": "mock-run-filter-2-result"
+          }
+        ]
       },
       {
         "match": {
           "toolCallId": "filter-3"
         },
-        "text": "ボードを更新しました。(モックの応答です)"
+        "events": [
+          {
+            "type": "RUN_STARTED",
+            "threadId": "mock-thread",
+            "runId": "mock-run-filter-3-result"
+          },
+          {
+            "type": "TEXT_MESSAGE_START",
+            "messageId": "mock-filter-3-result",
+            "role": "assistant"
+          },
+          {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "messageId": "mock-filter-3-result",
+            "delta": "ボードを更新しました。(モックの応答です)"
+          },
+          {
+            "type": "TEXT_MESSAGE_END",
+            "messageId": "mock-filter-3-result"
+          },
+          {
+            "type": "RUN_FINISHED",
+            "threadId": "mock-thread",
+            "runId": "mock-run-filter-3-result"
+          }
+        ]
       },
       {
         "match": {
@@ -158,7 +395,25 @@
       },
       {
         "match": {
-          "message": "週間レポート"
+          "message": "学習におすすめ"
+        },
+        "text": "まずは「AgentCore Runtime の AG-UI 対応」がおすすめです。AIエージェントとWebアプリをどう接続するか、このクエストで学べます。（モックの応答です）"
+      },
+      {
+        "match": {
+          "message": "ニュースの要点"
+        },
+        "text": "このニュースの要点は、AgentCore RuntimeにAG-UI対応のエージェントを配置できることです。AgentCore Runtimeは実行環境、AG-UIはWebアプリとエージェント間のイベント形式を担います。（AgentCore Runtimeのニュースを例にしたモックの応答です）"
+      },
+      {
+        "match": {
+          "message": "従来との違い"
+        },
+        "text": "従来はイベントの変換方法を個別に決めていましたが、AG-UIを使うとアプリとエージェントの間で共通のイベント形式を使えます。（AgentCore Runtimeのニュースを例にしたモックの応答です）"
+      },
+      {
+        "match": {
+          "message": "レポート"
         },
         "events": [
           {
@@ -395,6 +650,75 @@
             "type": "RUN_FINISHED",
             "threadId": "mock-thread",
             "runId": "mock-run"
+          }
+        ]
+      },
+      {
+        "match": {
+          "message": "エラーの表示を確認"
+        },
+        "events": [
+          {
+            "type": "RUN_STARTED",
+            "threadId": "mock-thread",
+            "runId": "mock-run-error"
+          },
+          {
+            "type": "RUN_ERROR",
+            "message": "エージェントでエラーが発生しました。(モックのエラーです)",
+            "code": "MOCK_AGENT_ERROR"
+          }
+        ]
+      },
+      {
+        "match": {
+          "message": "最新ニュースを取得"
+        },
+        "events": [
+          {
+            "type": "RUN_STARTED",
+            "threadId": "mock-thread",
+            "runId": "mock-run-fetch-news"
+          },
+          {
+            "type": "TOOL_CALL_START",
+            "toolCallId": "fetch-news-1",
+            "toolCallName": "fetch_news"
+          },
+          {
+            "type": "TOOL_CALL_ARGS",
+            "toolCallId": "fetch-news-1",
+            "delta": "{\"days\": 1}"
+          },
+          {
+            "type": "TOOL_CALL_END",
+            "toolCallId": "fetch-news-1"
+          },
+          {
+            "type": "TOOL_CALL_RESULT",
+            "messageId": "mock-fetch-news-1-result",
+            "toolCallId": "fetch-news-1",
+            "role": "tool",
+            "content": "[{\"id\": \"mock-news-1\", \"title\": \"モックのニュース\"}]"
+          },
+          {
+            "type": "TEXT_MESSAGE_START",
+            "messageId": "mock-fetch-news-reply",
+            "role": "assistant"
+          },
+          {
+            "type": "TEXT_MESSAGE_CONTENT",
+            "messageId": "mock-fetch-news-reply",
+            "delta": "新着ニュースを1件取得しました。(モックの応答です)"
+          },
+          {
+            "type": "TEXT_MESSAGE_END",
+            "messageId": "mock-fetch-news-reply"
+          },
+          {
+            "type": "RUN_FINISHED",
+            "threadId": "mock-thread",
+            "runId": "mock-run-fetch-news"
           }
         ]
       }

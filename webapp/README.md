@@ -41,6 +41,8 @@ AstroのNode.jsサーバーで、画面の配信とバックエンド（CopilotK
 | src/components/chat/・user-setting/ | チャット欄と、共通のチャット用カード枠、学習設定のダイアログです | － |
 | src/lib/ | ブラウザーでも使う型・定数・純粋関数だけを置きます | － |
 
+配置・余白・文字・色など、通常の画面スタイルは利用箇所のTailwindクラスで指定します。共通値と画面幅の境界は [tailwind.css](src/styles/tailwind.css) を参照してください。紙の折り目やテクスチャなどの複雑な装飾と、外部UIの上書きは [quest.css](src/styles/quest.css) から読み込むCSSに残します。
+
 ### 開発用
 
 | 場所 | 内容 |
@@ -51,6 +53,20 @@ AstroのNode.jsサーバーで、画面の配信とバックエンド（CopilotK
 ツール専用の結果表示や回答待ち画面は、`src/hooks/frontend-tool/`・`src/hooks/human-in-the-loop/`の各フックと同じファイルに置きます。複数の画面で使う部品は`src/components/`に置きます。
 
 AWS用のビルドでは `aws-runtime` 条件でBlocksのAWS実装を選びます。Lambdaでモック実装を読み込んだ場合はエラーにし、ローカル保存へ書き込ませません。
+
+## クエストボードのページングと絞り込み
+
+一覧は公開日の新しい順に12枚ずつ表示します。状態・サービスカテゴリ・お気に入りの条件はAPIで適用し、条件を変えると1ページ目に戻ります。カテゴリは、ニュースに保存済みのサービス名から判定します。
+
+お気に入りは、クエストの詳細で登録・解除できます。ユーザーごとの学習状態とは別のレコードとして、既存のUserQuestテーブルに保存します。mockモードにはページ移動を試せる追加のサンプルがあります。
+
+## 会話履歴
+
+「クエスト相談」の履歴ボタンから会話を選ぶと、現在のCopilotChatに文章を戻し、同じ会話IDで続きを質問できます。CopilotKit Intelligenceは使いません。
+
+AWS上では、認証済みユーザーのAgentCore Memoryの短期記憶から会話一覧と本文を取得します。グラフ・クイズは履歴からは再現せず、ツールを再実行しません。保持期間はAgentCore Memoryの設定（現在のCDKでは90日）に従います。ローカルのmockモードでは固定のサンプル履歴を表示し、AWSには接続しません。
+
+会話履歴を使うには、対話用の `QuestBoardAgent` を先に、次に `QuestBoardWeb` をデプロイします。WebのSSR用Lambdaには、対話用Memoryだけに `ListSessions` と `ListEvents` の読み取り権限を付けます。
 
 ## 関心に合う新着の通知
 
@@ -141,6 +157,8 @@ BLOCKS_WEB_URL=http://localhost:4321 uv run python -m chat.main
 ローカルのニュース取得・保存ツールは、認証済みリクエストのCookieを使い、Webアプリの `/api/agent-news` 経由でBlocksの保存領域へ接続します。週間レポートの記録は `/api/agent-learning-records` から読みます。どちらも `astro dev` のときだけ登録されるローカル専用のAPIです。Cookieはツール実行用のメタデータとして渡し、モデルへのコンテキストには含めません。AWS上のPythonエージェントは、引き続きDynamoDBへ接続します。
 
 画面・AG-UIだけを確認する従来の `npm run mock` と `npm run dev:mock -- --background` も残しています。このモードは認証を省略するため、Blocksの認証・保存の検証には使いません。
+
+モックでは最初の回答後、週間レポート・理解度チェック・図解・比較表の追記・ニュースの要点・ニュースの絞り込みの固定候補を表示します。「比較表を追記」は、先に「AgentCore Runtime の AG-UI 対応」の詳細を開いてから選んでください。
 
 ## AWSへのデプロイ
 

@@ -51,4 +51,4 @@
 - UI は sandbox iframe 内で動きます。ホスト画面の DOM、CSS、状態にはアクセスできません。
 - HTML、CSS、JavaScript は生成 UI 内で完結させます。`fetch` / XMLHttpRequest、Cookie、Web Storage、IndexedDB、外部 API は使いません。
 - このアプリでは sandbox とホストをつなぐ関数を公開していません。ホストアプリの状態変更やデータ取得が必要な UI は生成せず、既存の画面機能を使います。
-- 外部スクリプトや外部フォントは原則使わず、必要な図表は HTML / CSS / SVG で表現します。
+- 外部スクリプト、外部スタイルシート、外部フォント、外部画像は、CSP で止まるため使えません。CDN のライブラリ(Chart.js、D3 など)も使わず、図表は HTML / CSS / SVG で表現します。

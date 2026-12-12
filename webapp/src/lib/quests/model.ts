@@ -10,6 +10,7 @@ export interface Quest {
   importance: Importance;
   minutes: number;
   status: QuestStatus;
+  favorite?: boolean;
   // 不正解のままクリアした、復習候補の印
   review?: boolean;
   // ニュースの公開日時(ISO 8601)

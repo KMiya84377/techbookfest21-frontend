@@ -4,6 +4,7 @@ import { Popover } from "@base-ui/react/popover";
 import { BellIcon } from "lucide-react";
 import type { NewsNotification } from "../../lib/newsNotifications/model";
 import type { LearningInsight } from "../../lib/learning/model";
+import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import {
   Dialog,
@@ -97,23 +98,23 @@ export default function LearningNotifications({
           setListOpen(open);
         }}
       >
-        <div className="absolute top-[7px] right-[78px] z-[8]">
+        <div className="absolute top-[7px] right-[78px] z-[8] max-quest-stacked:right-16">
           <Popover.Trigger
             ref={triggerRef}
             aria-label="通知を開く"
             render={
               <Button
                 variant="questTavern"
-                size="icon"
-                className="relative size-[30px] rounded-full"
+                size="icon-round"
+                className="relative"
               />
             }
           >
-            <BellIcon className="size-4" aria-hidden="true" />
+            <BellIcon aria-hidden="true" />
             {unread > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-4 rounded-full bg-quest-unread-badge px-1 text-[10px] text-white">
+              <Badge variant="unread" className="absolute -top-1 -right-1" aria-hidden="true">
                 {unread}
-              </span>
+              </Badge>
             )}
             {busy && (
               <span
@@ -132,7 +133,6 @@ export default function LearningNotifications({
             align="end"
             sideOffset={10}
             collisionPadding={12}
-            className="z-40"
           >
             <Popover.Popup
               className={clsx(
@@ -148,8 +148,7 @@ export default function LearningNotifications({
                   通知
                 </Popover.Title>
                 <Popover.Close
-                  render={<Button variant="unstyled" />}
-                  className="text-sm underline"
+                  render={<Button variant="link" size="custom" />}
                 >
                   閉じる
                 </Popover.Close>
@@ -186,7 +185,7 @@ export default function LearningNotifications({
             "fixed top-1/2 left-1/2 max-h-[88dvh] w-[min(980px,calc(100vw-24px))] -translate-x-1/2",
             "-translate-y-1/2 overflow-y-auto rounded border border-quest-frame bg-quest-card p-6",
             "text-quest-card-ink shadow-xl",
-            "max-[520px]:p-4",
+            "max-quest-compact:p-4",
           )}
         >
           <DialogTitle className="mb-2 pr-8 text-xl font-semibold">

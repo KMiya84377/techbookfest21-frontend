@@ -1,5 +1,7 @@
 import type { NewsNotification } from "../../lib/newsNotifications/model";
 import { Button } from "../ui/button";
+import { Alert } from "../ui/alert";
+import { Empty, EmptyDescription } from "../ui/empty";
 import NotificationButton from "./NotificationButton";
 
 interface Props {
@@ -30,7 +32,7 @@ export default function NewsNotificationList({
         </p>
       )}
       {(newsError || openError) && (
-        <div role="alert" className="mb-2 text-sm">
+        <Alert variant="inline" className="mb-2">
           <p>{openError ?? newsError}</p>
           <Button
             variant="questOutline"
@@ -39,12 +41,14 @@ export default function NewsNotificationList({
           >
             再確認
           </Button>
-        </div>
+        </Alert>
       )}
       {!news.length && !newsBusy && (
-        <p className="mb-3 text-sm">新着の通知はまだありません。</p>
+        <Empty className="mb-3">
+          <EmptyDescription>新着の通知はまだありません。</EmptyDescription>
+        </Empty>
       )}
-      <ul className="mb-4 space-y-2">
+      <ul role="list" className="mb-4 flex flex-col gap-2">
         {news.map((notification) => (
           <li key={notification.id}>
             <NotificationButton

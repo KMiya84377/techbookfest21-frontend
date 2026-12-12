@@ -6,6 +6,7 @@ import {
   type HumanInTheLoopProps,
 } from "../../lib/copilotkit/toolResult";
 import { Button } from "../../components/ui/button";
+import { Alert } from "../../components/ui/alert";
 import ChatCard from "../../components/chat/ChatCard";
 import OptionButtons from "../../components/human-in-the-loop/OptionButtons";
 
@@ -119,9 +120,9 @@ export function ChoicePrompt({
         </Button>
       )}
       {submitFailed && (
-        <p className="mt-2 text-xs text-destructive" role="alert">
+        <Alert variant="errorText" size="compact" className="mt-2">
           選択を送信できませんでした。もう一度お試しください。
-        </p>
+        </Alert>
       )}
     </ChatCard>
   );

@@ -3,7 +3,8 @@ import test from "node:test";
 import { Children, createElement, isValidElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Toggle } from "@base-ui/react/toggle";
-import { ToggleGroup } from "@base-ui/react/toggle-group";
+import { ToggleGroup as ToggleGroupPrimitive } from "@base-ui/react/toggle-group";
+import { ToggleGroup } from "../src/components/ui/toggle-group";
 import OptionButtons from "../src/components/human-in-the-loop/OptionButtons";
 
 const options = [
@@ -23,6 +24,7 @@ test("選択管理をBase UIに委ね、単一・複数選択と解除結果を�
       },
     });
     assert.equal(tree.type, ToggleGroup);
+    assert.equal(ToggleGroup(tree.props).type, ToggleGroupPrimitive);
     assert.equal(tree.props.multiple, selectionMode === "multiple");
     assert.equal(tree.props.orientation, "vertical");
     assert.deepEqual(tree.props.value, ["a"]);
@@ -50,6 +52,7 @@ test("選択済み・未選択・説明を正しいボタンとして出力し�
   assert.equal((html.match(/<button\b/g) ?? []).length, 2);
   assert.match(html, /aria-pressed="true"/);
   assert.match(html, /aria-pressed="false"/);
+  assert.match(html, /data-pressed:bg-quest-option-selected-bg/);
   assert.match(html, /選択肢（単一選択）/);
   assert.match(html, /Aの補足/);
   assert.doesNotMatch(

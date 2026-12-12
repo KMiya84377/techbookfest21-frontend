@@ -9,6 +9,7 @@ test("CopilotKitの初期化は同時に1回にまとめ、認証済みユーザ
   let attempts = 0;
   let allowed = true;
   const seen: unknown[] = [];
+  class ChatHistoryRunner {}
   const { ALL } = await loadIsolatedModule<typeof import("../src/pages/api/copilotkit/[...slug]")>(
     "src/pages/api/copilotkit/[...slug].ts", {
       "@copilotkit/runtime/v2": {
@@ -32,6 +33,7 @@ test("CopilotKitの初期化は同時に1回にまとめ、認証済みユーザ
         REPORT_CATALOG_ID: "catalog", reportCatalogSchema: { type: "object" },
       },
       "../_server/agent/userContext": { userContext: context },
+      "../_server/agent/chatHistoryRunner": { ChatHistoryRunner },
     }, { "import.meta.env": JSON.stringify({ DEV: true }) },
   );
   const request = new Request("https://example.test/api/copilotkit/run", {
@@ -51,6 +53,7 @@ test("CopilotKitの初期化は同時に1回にまとめ、認証済みユーザ
   assert.deepEqual(seen[1], { userId: "verified", localAuthCookie: "local-session=test" });
   assert.deepEqual(seen[0], {
     agents: { default: { agent: "test" } },
+    runner: new ChatHistoryRunner(),
     a2ui: { schema: { type: "object" }, defaultCatalogId: "catalog", injectA2UITool: true },
     openGenerativeUI: { agents: ["default"] },
   });

@@ -20,6 +20,25 @@ export function isAwsBlock(block: { fullId: string }): boolean {
   return !tableName.startsWith("mock-");
 }
 
+export async function queryConsistentUserPage(
+  block: { fullId: string }, userId: string, prefix: string,
+  after: string | undefined, limit: number,
+) {
+  const result = await getDatabaseClient().send(new QueryCommand({
+    TableName: getTableName(block),
+    ConsistentRead: true,
+    KeyConditionExpression: "userId = :user AND begins_with(newsId, :prefix)",
+    ExpressionAttributeValues: { ":user": userId, ":prefix": prefix },
+    ExclusiveStartKey: after ? { userId, newsId: after } : undefined,
+    ScanIndexForward: false,
+    Limit: limit,
+  }));
+  return {
+    items: result.Items ?? [],
+    end: !result.LastEvaluatedKey,
+  };
+}
+
 // KVStoreのget()は、既定で強い整合性の読み取りになる(READMEで確認)。
 // 一方、query()は結果整合性のため、保存直後の一覧が必要な読み取りは、AWS上だけ同じテーブルを直接、強い整合性で読む。
 // ブロックの内部用の項目(_bkv_で始まる名前)は、取り除く。

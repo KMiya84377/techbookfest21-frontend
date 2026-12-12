@@ -58,6 +58,7 @@ test("既読の新着は未読件数に含めず、分析中の状態はトリ�
     }),
   );
   assert.match(html, /1件の未読通知があります/);
+  assert.match(html, /<span[^>]*bg-quest-unread-badge[^>]*aria-hidden="true">1<\/span>/);
   assert.doesNotMatch(html, /2件の未読通知があります/);
   assert.match(html, /animate-pulse/);
 });

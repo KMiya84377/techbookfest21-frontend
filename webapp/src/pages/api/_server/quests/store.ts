@@ -1,11 +1,16 @@
 import { AUTH_DISABLED } from "../../../../lib/appMode";
 import type { LearningEntry } from "../../../../lib/learning/model";
 import type { Quest } from "../../../../lib/quests/model";
+import type { QuestFilter } from "../../../../lib/quests/filter";
+import type { QuestPage } from "../../../../lib/quests/page";
 import { blocksQuestStore } from "./repository";
 
 // クエストの一覧・状態の保存・学習履歴。保存先は、ここで1度だけ選ぶ(Blocks か、mock モードのメモリ)
 export interface QuestStore {
   list(userId: string): Promise<Quest[]>;
+  page(userId: string, filter: QuestFilter, cursor: string | undefined, now: number): Promise<QuestPage>;
+  get(userId: string, questId: string): Promise<Quest | null>;
+  setFavorite(userId: string, questId: string, favorite: boolean): Promise<void>;
   saveState(
     userId: string,
     quest: Pick<Quest, "id" | "publishedAt">,

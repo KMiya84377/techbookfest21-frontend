@@ -48,8 +48,8 @@ function DetailUpdateCard({ status, result }: ToolResultProps) {
   if (!update) {
     return (
       <Alert
-        variant="quest"
-        className="my-2 text-quest-card-muted"
+        variant="questPending"
+        className="my-2"
         role="status"
       >
         {status === "complete"
@@ -61,7 +61,7 @@ function DetailUpdateCard({ status, result }: ToolResultProps) {
 
   if (update.error) {
     return (
-      <Alert variant="quest" className="my-2 text-[13px]" role="status">
+      <Alert variant="quest" size="compact" className="my-2" role="status">
         <AlertTitle>クエスト詳細を更新できませんでした</AlertTitle>
         <AlertDescription>{update.error}</AlertDescription>
       </Alert>
@@ -69,7 +69,7 @@ function DetailUpdateCard({ status, result }: ToolResultProps) {
   }
 
   return (
-    <Alert variant="quest" className="my-2 text-[13px]" role="status">
+    <Alert variant="quest" size="compact" className="my-2" role="status">
       <AlertTitle>クエスト詳細を更新しました</AlertTitle>
       <dl className="grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-0.5">
         <dt className="text-quest-card-muted">クエスト</dt>
